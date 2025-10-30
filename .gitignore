@@ -1,78 +1,15 @@
-# =========================
-# OS cruft
-# =========================
-.DS_Store
-Thumbs.db
-
-# =========================
-# Build system (Gradle)
-# =========================
-.gradle/
-**/build/
-**/out/
-!gradle/wrapper/gradle-wrapper.jar
-!gradle/wrapper/gradle-wrapper.properties
-
-# If Gradle generates a lock file you don't want to track:
-# gradle.lockfile
-
-# =========================
-# IDEs/editors
-# =========================
-# IntelliJ / Android Studio
-.idea/
 *.iml
-*.ipr
-*.iws
-
-# VS Code
-.vscode/
-
-# =========================
-# Language artifacts
-# =========================
-# Kotlin/Java compiled output & archives
-*.class
-*.jar
-*.war
-*.ear
-
-# Kotlin/Native (if used)
-*.kexe
-*.klib
-*.dSYM/
-
-# =========================
-# Logs & diagnostics
-# =========================
-*.log
-hs_err_pid*
-replay_pid*
-
-# =========================
-# Reports & coverage
-# =========================
-**/reports/
-**/test-results/
-**/test-output/
-**/jacoco/
-.kover/
-
-# =========================
-# Tooling caches
-# =========================
-.cache/
-.kotlinc/
-
-# Static analysis tools
-.detekt/
-.ktlint-cache/
-
-# =========================
-# Local config / secrets
-# =========================
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
 local.properties
-.env
-.env.*
-*.keystore
-*.jks
