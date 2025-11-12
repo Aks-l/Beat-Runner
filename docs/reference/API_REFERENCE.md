@@ -201,12 +201,6 @@ interface AudioEngine {
      * @return Current position in milliseconds
      */
     fun getCurrentPosition(): Long
-    
-    /**
-     * Detect BPM of loaded track.
-     * May take several seconds for accurate detection.
-     */
-    suspend fun detectBpm(): Result<Int>
 }
 
 data class Track(
@@ -234,6 +228,44 @@ sealed interface PlaybackState {
     data class Error(val message: String) : PlaybackState
 }
 ```
+
+#### Implementation Details
+```kotlin
+class AudioEngineImpl @Inject constructor(
+    @ApplicationContext private val context: Context
+) : AudioEngine {
+    
+    private val player: ExoPlayer = ExoPlayer.Builder(context).build()
+    
+    override suspend fun loadTrack(uri: Uri): Result<Track> {
+        // Extract metadata using MediaMetadataRetriever
+        val retriever = MediaMetadataRetriever()
+        val title = retriever.extractMetadata(METADATA_KEY_TITLE)
+        val artist = retriever.extractMetadata(METADATA_KEY_ARTIST)
+        val duration = retriever.extractMetadata(METADATA_KEY_DURATION)
+        
+        // Prepare ExoPlayer
+        val mediaItem = MediaItem.fromUri(uri)
+        player.setMediaItem(mediaItem)
+        player.prepare()
+        
+        return Result.Success(Track(...))
+    }
+    
+    override fun setTempo(multiplier: Float) {
+        val tempo = multiplier.coerceIn(0.5f, 2.0f)
+        player.playbackParameters = PlaybackParameters(tempo)
+    }
+}
+```
+
+**Key Implementation Notes:**
+- Uses Media3 ExoPlayer for robust audio playback
+- PlaybackParameters provides pitch-preserving time-stretching
+- MediaMetadataRetriever extracts track info from audio files
+- Player.Listener monitors playback state changes
+- Tempo changes applied immediately during playback
+- Thread-safe with Dispatchers.Main for player operations
 
 ---
 
@@ -567,6 +599,61 @@ class StopRunUseCase @Inject constructor(
 
 ---
 
+## ViewModels
+
+### RunningViewModel
+
+**Package:** `com.bpmrun.feature.running.presentation`
+
+#### State
+```kotlin
+data class RunningScreenState(
+    val isLoading: Boolean,
+    val isRunning: Boolean,
+    val isPaused: Boolean,
+    val cadence: Int,
+    val stepCount: Int,
+    val maxCadence: Int,
+    val distance: Double,
+    val duration: Long,                  // milliseconds
+    val pace: Double,
+    val caloriesBurned: Int,
+    val sessionStartTime: Long,
+    val pauseStartTime: Long,
+    val currentTrack: String?,
+    val trackBpm: Int?,
+    val currentTempo: Float,             // 0.5 to 1.2
+    val trackPosition: Long,             // milliseconds
+    val trackDuration: Long,             // milliseconds
+    val isTempoMatchEnabled: Boolean,
+    val isPlaying: Boolean
+)
+```
+
+#### Public API
+```kotlin
+class RunningViewModel @Inject constructor(...) : ViewModel() {
+    val state: StateFlow<RunningScreenState>
+    
+    fun startRun()                       // Start run tracking with foreground service
+    fun stopRun()                        // Stop run and save to database
+    fun pauseRun()                       // Pause/resume run
+    fun loadMusic(uri: Uri)              // Load track and auto-play if running
+    fun toggleTempoMatch()               // Toggle automatic tempo sync (50%-120%)
+    fun playPauseMusic()                 // Toggle music playback
+    fun skipToNext()                     // Skip to next track
+    fun skipToPrevious()                 // Skip to previous or restart current
+}
+```
+
+**Tempo Behavior:**
+- When enabled: Tempo adjusts 50%-120% based on cadence
+- When disabled: Music plays at 100% speed
+- Cadence = 0: Smoothly transitions to 50% (minimum floor)
+- Transitions use exponential smoothing (α=0.15, 100ms updates)
+
+---
+
 ## Extension Functions
 
 ### Common Extensions
@@ -632,10 +719,14 @@ object BpmRunConstants {
     const val OPTIMAL_CADENCE_MAX = 180
     
     // Tempo
-    const val MIN_TEMPO_MULTIPLIER = 0.5f
-    const val MAX_TEMPO_MULTIPLIER = 2.0f
-    const val SAFE_MIN_TEMPO = 0.8f
-    const val SAFE_MAX_TEMPO = 1.3f
+    const val MIN_TEMPO_MULTIPLIER = 0.5f    // 50% speed - minimum playback speed
+    const val MAX_TEMPO_MULTIPLIER = 1.2f    // 120% speed - maximum for quality
+    const val DEFAULT_TEMPO_WHEN_STOPPED = 0.5f // Tempo when cadence = 0
+    const val TEMPO_SMOOTHING_ALPHA = 0.15f  // Exponential smoothing factor
+    const val TEMPO_UPDATE_INTERVAL_MS = 100L // Tempo smoother update rate
+    
+    // Audio
+    const val POSITION_UPDATE_INTERVAL_MS = 500L // Position polling rate
     
     // Sensors
     const val CADENCE_WINDOW_SIZE = 10
@@ -653,12 +744,45 @@ object BpmRunConstants {
     // Permissions
     val REQUIRED_PERMISSIONS = arrayOf(
         android.Manifest.permission.ACTIVITY_RECOGNITION,
-        android.Manifest.permission.READ_EXTERNAL_STORAGE,
-        android.Manifest.permission.FOREGROUND_SERVICE,
+        android.Manifest.permission.READ_MEDIA_AUDIO,
+        android.Manifest.permission.FOREGROUND_SERVICE_HEALTH,
         android.Manifest.permission.POST_NOTIFICATIONS
     )
 }
 ```
+
+---
+
+## Lifecycle Management
+
+### BpmRunApplication
+- **Cleanup**: `ProcessLifecycleOwner.onDestroy()` → `audioEngine.stop()`
+- **Behavior**: Audio resources cleaned up only when app process destroyed
+
+### RunningService
+- **onDestroy()**: Stops `cadenceDetector`, cancels `serviceScope`
+- **Behavior**: Audio continues playing after run stops; cleanup happens at app level
+
+---
+
+## UI Components
+
+### MusicCard
+```kotlin
+@Composable
+fun MusicCard(
+    state: RunningScreenState,
+    onToggleTempoMatch: () -> Unit,
+    onPlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit
+)
+```
+**Displays**:
+- Track title and tempo percentage
+- Tempo match toggle switch
+- Progress bar with percentage
+- Playback controls: ◀◀ (previous), ▶/⏸ (play/pause), ▶▶ (next)
 
 ---
 

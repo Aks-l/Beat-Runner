@@ -123,12 +123,12 @@ class CadenceDetector {
 ### 4.2 Audio Processing
 
 #### Tempo Adjustment
-Use **SoundTouch** library or **Android MediaPlayer** with speed adjustment:
+Uses **ExoPlayer** with **PlaybackParameters** for pitch-preserving tempo adjustment:
 
 ```kotlin
 class AudioEngine {
     - loadTrack(uri: Uri)
-    - setTempo(bpm: Float) // 0.5x to 2.0x
+    - setTempo(multiplier: Float) // 0.5x to 1.2x
     - play()
     - pause()
     - getCurrentPosition(): Long
@@ -136,10 +136,42 @@ class AudioEngine {
 ```
 
 **Tempo Mapping:**
-- Detect original track BPM (use external library or metadata)
+- Detect original track BPM (from metadata or default to 120)
 - Calculate speed multiplier: `target_cadence / track_bpm`
-- Clamp to reasonable range (0.8x - 1.3x) to avoid distortion
-- Apply smooth transitions when adjusting
+- Clamp to safe range (50% - 120%) to prevent quality degradation
+- Apply **exponential smoothing** for gradual transitions
+
+**Smooth Tempo Transitions:**
+```kotlin
+// Exponential smoothing algorithm
+private fun startTempoSmoother() {
+    viewModelScope.launch {
+        while (true) {
+            delay(100) // Update 10x per second
+            
+            val alpha = 0.15f // Smoothing factor
+            val diff = targetTempo - currentSmoothedTempo
+            
+            if (abs(diff) > 0.001f) {
+                currentSmoothedTempo += diff * alpha
+                audioEngine.setTempo(currentSmoothedTempo)
+            }
+        }
+    }
+}
+```
+
+**Tempo Configuration:**
+- **Min Tempo:** 50% (0.5x) - prevents uncomfortably slow playback
+- **Max Tempo:** 120% (1.2x) - maintains audio quality
+- **Default when stopped (cadence = 0):** 50% - smooth floor for walking/recovery
+- **Smoothing alpha:** 0.15 - balances responsiveness with smoothness
+- **Update rate:** 100ms (10Hz) - frequent enough for smooth transitions
+
+**Position Tracking:**
+- Poll ExoPlayer position every 500ms while playing
+- Ensures accurate progress display despite tempo changes
+- Position comes from actual player, not manual calculation
 
 ### 4.3 Data Layer
 
@@ -232,8 +264,12 @@ Splash → Home → Running Session → Summary → History
 **Layout:**
 ```
 ┌─────────────────────────────────┐
-│         Track Name              │
-│         Artist Name             │
+│    Music Card                   │
+│    Track Name                   │
+│    [Match Tempo] Switch         │
+│    Tempo: 95%                   │
+│    [Progress Bar] 45%           │
+│    [◀◀]  [▶/⏸]  [▶▶]           │
 ├─────────────────────────────────┤
 │                                 │
 │     [Large Cadence Display]     │
@@ -244,8 +280,10 @@ Splash → Home → Running Session → Summary → History
 │    Pace: 5:15/km Calories: 185  │
 │                                 │
 ├─────────────────────────────────┤
-│    [<<]  [Pause]  [>>]          │
-│         [Stop Run]              │
+│    [Start/Pause]  [Stop]        │
+│                                 │
+│  [Run] [Music] [History]        │
+└─────────────────────────────────┘
 └─────────────────────────────────┘
 ```
 
@@ -342,43 +380,49 @@ Splash → Home → Running Session → Summary → History
 ## 7. Implementation Phases
 
 ### Phase 1: Foundation
-- [ ] Set up multi-module project structure
-- [ ] Configure Gradle with version catalog
-- [ ] Set up Hilt dependency injection
-- [ ] Implement database schema with Room
-- [ ] Create base classes and utilities
+- [x] Set up multi-module project structure
+- [x] Configure Gradle with version catalog
+- [x] Set up Hilt dependency injection
+- [x] Implement database schema with Room
+- [x] Create base classes and utilities
 - [ ] Set up CI/CD pipeline
 
 ### Phase 2: Core Functionality
-- [ ] Implement sensor management (CadenceDetector)
-- [ ] Build audio engine with tempo adjustment
-- [ ] Create running session state machine
-- [ ] Implement data repositories
-- [ ] Build domain use cases
+- [x] Implement sensor management (CadenceDetector)
+- [x] Build audio engine with tempo adjustment
+- [x] Create running session state machine
+- [x] Implement data repositories
+- [x] Build domain use cases
 - [ ] Write unit tests for core logic
 
 ### Phase 3: UI Development
-- [ ] Design and implement Compose screens
-- [ ] Create navigation graph
-- [ ] Build shared UI components
-- [ ] Implement ViewModels with state management
-- [ ] Add animations and transitions
-- [ ] Implement music selection UI
+- [x] Design and implement Compose screens
+- [x] Create navigation graph
+- [x] Build shared UI components
+- [x] Implement ViewModels with state management
+- [x] Add animations and transitions
+- [x] Implement music selection UI
+- [x] Add music playback controls (play/pause/skip)
+- [x] Implement tempo matching toggle
+- [x] Add progress bar with percentage display
 
 ### Phase 4: Integration
-- [ ] Integrate sensors with audio engine
-- [ ] Connect all features end-to-end
-- [ ] Implement background service for running
-- [ ] Add foreground notification
-- [ ] Handle permissions properly
-- [ ] Implement data persistence
+- [x] Integrate sensors with audio engine
+- [x] Connect all features end-to-end
+- [x] Implement background service for running
+- [x] Add foreground notification
+- [x] Handle permissions properly
+- [x] Implement data persistence
+- [x] Implement smooth tempo transitions with exponential smoothing
+- [x] Add independent music playback (works without active run)
+- [x] Implement app-level cleanup with ProcessLifecycleOwner
 
-### Phase 5: Polish & Testing
+### Phase 5: Polish & Testing (In Progress)
 - [ ] Comprehensive testing (unit + integration + UI)
-- [ ] Performance optimization
-- [ ] Battery optimization
+- [x] Performance optimization (tempo smoothing, position polling)
+- [x] Battery optimization (sensor management, intelligent updates)
 - [ ] Accessibility improvements
-- [ ] Error handling and edge cases
+- [x] Error handling and edge cases
 - [ ] User feedback implementation
 
 ### Phase 6: Beta & Launch
