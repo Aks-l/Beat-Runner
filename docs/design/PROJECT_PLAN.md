@@ -232,21 +232,19 @@ Splash → Home → Running Session → Summary → History
 **Layout:**
 ```
 ┌─────────────────────────────────┐
-│         🎵 Track Name           │
+│         Track Name              │
 │         Artist Name             │
 ├─────────────────────────────────┤
 │                                 │
 │     [Large Cadence Display]     │
 │          175 SPM                │
 │                                 │
-│    ⏱️ Time      📏 Distance     │
-│    12:34        2.4 km          │
+│    Time: 12:34  Distance: 2.4km │
 │                                 │
-│    ⚡ Pace      🔥 Calories     │
-│    5:15/km      185 kcal        │
+│    Pace: 5:15/km Calories: 185  │
 │                                 │
 ├─────────────────────────────────┤
-│    [◀◀]  [⏸️]  [▶▶]            │
+│    [<<]  [Pause]  [>>]          │
 │         [Stop Run]              │
 └─────────────────────────────────┘
 ```
@@ -343,7 +341,7 @@ Splash → Home → Running Session → Summary → History
 
 ## 7. Implementation Phases
 
-### Phase 1: Foundation (Week 1-2)
+### Phase 1: Foundation
 - [ ] Set up multi-module project structure
 - [ ] Configure Gradle with version catalog
 - [ ] Set up Hilt dependency injection
@@ -351,7 +349,7 @@ Splash → Home → Running Session → Summary → History
 - [ ] Create base classes and utilities
 - [ ] Set up CI/CD pipeline
 
-### Phase 2: Core Functionality (Week 3-4)
+### Phase 2: Core Functionality
 - [ ] Implement sensor management (CadenceDetector)
 - [ ] Build audio engine with tempo adjustment
 - [ ] Create running session state machine
@@ -359,7 +357,7 @@ Splash → Home → Running Session → Summary → History
 - [ ] Build domain use cases
 - [ ] Write unit tests for core logic
 
-### Phase 3: UI Development (Week 5-6)
+### Phase 3: UI Development
 - [ ] Design and implement Compose screens
 - [ ] Create navigation graph
 - [ ] Build shared UI components
@@ -367,7 +365,7 @@ Splash → Home → Running Session → Summary → History
 - [ ] Add animations and transitions
 - [ ] Implement music selection UI
 
-### Phase 4: Integration (Week 7)
+### Phase 4: Integration
 - [ ] Integrate sensors with audio engine
 - [ ] Connect all features end-to-end
 - [ ] Implement background service for running
@@ -375,7 +373,7 @@ Splash → Home → Running Session → Summary → History
 - [ ] Handle permissions properly
 - [ ] Implement data persistence
 
-### Phase 5: Polish & Testing (Week 8)
+### Phase 5: Polish & Testing
 - [ ] Comprehensive testing (unit + integration + UI)
 - [ ] Performance optimization
 - [ ] Battery optimization
@@ -383,7 +381,7 @@ Splash → Home → Running Session → Summary → History
 - [ ] Error handling and edge cases
 - [ ] User feedback implementation
 
-### Phase 6: Beta & Launch (Week 9-10)
+### Phase 6: Beta & Launch
 - [ ] Internal testing
 - [ ] Beta testing with target users
 - [ ] Bug fixes and refinements
@@ -585,19 +583,19 @@ fun running_screen_displays_cadence() {
 
 ---
 
-## 16. Team & Timeline
+## 16. Team & Resources
 
 **Recommended Team:**
 - 1-2 Android Developers
 - 1 UX/UI Designer
 - 1 QA Engineer (part-time)
 
-**Timeline:** 10 weeks for MVP
-
-**Budget Considerations:**
+**Estimated Effort:**
 - Developer time: 400-500 hours
 - Design: 80-100 hours
 - Testing: 100-120 hours
+
+**Budget Considerations:**
 - Audio library licenses (if commercial)
 - Play Store developer account: $25
 
@@ -613,7 +611,7 @@ The phased approach allows for iterative development, early testing, and user fe
 1. Review and approve this design document
 2. Set up the development environment
 3. Begin Phase 1: Foundation implementation
-4. Schedule weekly progress reviews
+4. Schedule regular progress reviews
 
 ---
 

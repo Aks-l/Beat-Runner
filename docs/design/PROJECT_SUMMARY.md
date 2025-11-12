@@ -1,26 +1,26 @@
 # BPM Run - Project Summary
 
-## 📱 What We're Building
+## What We're Building
 
 An Android app that automatically syncs music tempo with your running pace using device sensors - helping runners maintain optimal cadence and enjoy a more immersive workout experience.
 
 ---
 
-## 🎯 Core Features
+## Core Features
 
 ### MVP (Version 1.0)
-✅ **Real-time Cadence Detection** - Uses accelerometer/step counter  
-✅ **Automatic Music Sync** - Adjusts playback speed to match pace  
-✅ **Run Tracking** - Distance, duration, pace, calories  
-✅ **Run History** - Save and review past workouts  
-✅ **Local Music Playback** - Play from device library  
+- **Real-time Cadence Detection** - Uses accelerometer/step counter  
+- **Automatic Music Sync** - Adjusts playback speed to match pace  
+- **Run Tracking** - Distance, duration, pace, calories  
+- **Run History** - Save and review past workouts  
+- **Local Music Playback** - Play from device library  
 
 ### Future Enhancements
-🔮 Spotify/Streaming integration  
-🔮 Training programs & coaching  
-🔮 Social features & challenges  
-🔮 Wearable device support  
-🔮 Advanced analytics  
+- Spotify/Streaming integration  
+- Training programs & coaching  
+- Social features & challenges  
+- Wearable device support  
+- Advanced analytics  
 
 ---
 
@@ -168,7 +168,7 @@ History Screen
 
 ```
 ┌─────────────────────────────────────┐
-│     🎵 Track Name - Artist          │
+│     Track Name - Artist              │
 ├─────────────────────────────────────┤
 │                                     │
 │       ┌─────────────────┐           │
@@ -177,12 +177,12 @@ History Screen
 │       │                 │           │
 │       └─────────────────┘           │
 │                                     │
-│   ⏱️ 12:34      📏 2.4 km           │
-│   ⚡ 5:15/km    🔥 185 cal          │
+│   Time: 12:34    Distance: 2.4 km  │
+│   Pace: 5:15/km  Calories: 185     │
 │                                     │
 ├─────────────────────────────────────┤
-│      [⏮️] [⏸️] [⏭️]                 │
-│        [🛑 Stop Run]                │
+│      [<<] [Pause] [>>]              │
+│        [Stop Run]                   │
 └─────────────────────────────────────┘
 ```
 
@@ -239,11 +239,11 @@ fun `should calculate correct cadence from step events`() = runTest {
 ### Technical KPIs
 | Metric | Target | Critical |
 |--------|--------|----------|
-| Cadence Accuracy | ±2 SPM | ✅ Yes |
-| Battery (30min) | <5% drain | ✅ Yes |
-| Cold Start | <2 seconds | ⚠️ Important |
-| Frame Rate | 60 FPS | ⚠️ Important |
-| Crash Rate | <1% | ✅ Yes |
+| Cadence Accuracy | ±2 SPM | Yes |
+| Battery (30min) | <5% drain | Yes |
+| Cold Start | <2 seconds | Important |
+| Frame Rate | 60 FPS | Important |
+| Crash Rate | <1% | Yes |
 
 ### Optimization Strategies
 - Use hardware sensors when available
@@ -279,59 +279,57 @@ fun `should calculate correct cadence from step events`() = runTest {
 
 ## Development Timeline
 
-### Phase 1: Foundation (Week 1-2)
+### Phase 1: Foundation
 - [x] Project structure setup
 - [x] Module configuration
 - [x] Database schema
 - [x] Base classes
 
-### Phase 2: Core Logic (Week 3-4)
+### Phase 2: Core Logic
 - [ ] Sensor management
 - [ ] Audio engine
 - [ ] Use cases
 - [ ] Repositories
 
-### Phase 3: UI Development (Week 5-6)
+### Phase 3: UI Development
 - [ ] Compose screens
 - [ ] Navigation
 - [ ] ViewModels
 - [ ] Design system
 
-### Phase 4: Integration (Week 7)
+### Phase 4: Integration
 - [ ] End-to-end integration
 - [ ] Background service
 - [ ] Permissions
 - [ ] Data persistence
 
-### Phase 5: Testing & Polish (Week 8)
+### Phase 5: Testing & Polish
 - [ ] Comprehensive testing
 - [ ] Performance optimization
 - [ ] Bug fixes
 - [ ] Accessibility
 
-### Phase 6: Launch (Week 9-10)
+### Phase 6: Launch
 - [ ] Beta testing
 - [ ] Play Store assets
 - [ ] Documentation
 - [ ] Release
-
-**Total Duration:** 10 weeks for MVP
 
 ---
 
 ## Success Metrics
 
 ### Technical Metrics
-✅ App crash rate < 1%  
-✅ ANR rate < 0.5%  
-✅ Cold start < 2 seconds  
-✅ 80%+ test coverage  
+- App crash rate < 1%  
+- ANR rate < 0.5%  
+- Cold start < 2 seconds  
+- 80%+ test coverage  
 
 ### Business Metrics
-🎯 1000+ downloads (Month 1)  
-🎯 4.0+ star rating  
-🎯 40%+ D7 retention  
-🎯 25+ min avg session  
+- 1000+ downloads (Month 1)  
+- 4.0+ star rating  
+- 40%+ D7 retention  
+- 25+ min avg session  
 
 ---
 
@@ -351,7 +349,7 @@ fun `should calculate correct cadence from step events`() = runTest {
    - Wait for downloads to complete
 
 3. **Run on Device/Emulator**
-   - Click Run (▶️)
+   - Click Run
    - Select target device
    - App launches!
 
@@ -380,10 +378,10 @@ fun `should calculate correct cadence from step events`() = runTest {
 ## Key Concepts
 
 ### Clean Architecture Benefits
-✅ **Testability** - Easy to write unit tests  
-✅ **Maintainability** - Clear separation of concerns  
-✅ **Scalability** - Add features without breaking existing code  
-✅ **Reusability** - Share code across modules  
+- **Testability** - Easy to write unit tests  
+- **Maintainability** - Clear separation of concerns  
+- **Scalability** - Add features without breaking existing code  
+- **Reusability** - Share code across modules  
 
 ### MVVM Pattern
 ```
@@ -456,11 +454,11 @@ feature/xyz (development)
 ## Project Goals
 
 ### Primary Goals
-1. ✅ Accurate cadence detection (±2 SPM)
-2. ✅ Smooth music synchronization
-3. ✅ Intuitive, beautiful UI
-4. ✅ Reliable data persistence
-5. ✅ Battery-efficient operation
+1. Accurate cadence detection (±2 SPM)
+2. Smooth music synchronization
+3. Intuitive, beautiful UI
+4. Reliable data persistence
+5. Battery-efficient operation
 
 ### Secondary Goals
 1. Wearable integration
@@ -492,7 +490,7 @@ feature/xyz (development)
 ## Project Status
 
 ### Current Phase
-**Phase 1: Foundation** ✅ Documentation Complete
+**Phase 1: Foundation** - Documentation Complete
 
 ### Next Milestones
 - [ ] Module setup complete
