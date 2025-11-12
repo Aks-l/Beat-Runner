@@ -1,6 +1,8 @@
 package com.bpmrun.feature.running.presentation
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,7 +31,11 @@ fun RunningScreen(
         state = state,
         onStartClick = viewModel::startRun,
         onStopClick = viewModel::stopRun,
-        onPauseClick = viewModel::pauseRun
+        onPauseClick = viewModel::pauseRun,
+        onToggleTempoMatch = viewModel::toggleTempoMatch,
+        onPlayPauseMusic = viewModel::playPauseMusic,
+        onSkipNext = viewModel::skipToNext,
+        onSkipPrevious = viewModel::skipToPrevious
     )
 }
 
@@ -38,7 +44,11 @@ fun RunningContent(
     state: RunningScreenState,
     onStartClick: () -> Unit,
     onStopClick: () -> Unit,
-    onPauseClick: () -> Unit
+    onPauseClick: () -> Unit,
+    onToggleTempoMatch: () -> Unit,
+    onPlayPauseMusic: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -47,11 +57,108 @@ fun RunningContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
-        // Track info (placeholder)
-        Text(
-            text = "BPM Run",
-            style = MaterialTheme.typography.headlineMedium
-        )
+        // Music info
+        if (state.currentTrack != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = state.currentTrack,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    
+                    // Tempo match toggle
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Match Tempo",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                        )
+                        Switch(
+                            checked = state.isTempoMatchEnabled,
+                            onCheckedChange = { onToggleTempoMatch() }
+                        )
+                    }
+                    
+                    Text(
+                        text = "Tempo: ${(state.currentTempo * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                    )
+                    
+                    // Progress bar
+                    if (state.trackDuration > 0) {
+                        val progress = (state.trackPosition.toFloat() / state.trackDuration.toFloat()).coerceIn(0f, 1f)
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            LinearProgressIndicator(
+                                progress = progress,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                text = "${(progress * 100).toInt()}%",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
+                        }
+                    }
+                    
+                    // Music controls
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Previous button
+                        FilledTonalButton(
+                            onClick = onSkipPrevious,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("◀◀")
+                        }
+                        
+                        Spacer(modifier = Modifier.width(8.dp))
+                        
+                        // Play/Pause button
+                        FilledTonalButton(
+                            onClick = onPlayPauseMusic,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (state.isPlaying) "⏸" else "▶")
+                        }
+                        
+                        Spacer(modifier = Modifier.width(8.dp))
+                        
+                        // Next button
+                        FilledTonalButton(
+                            onClick = onSkipNext,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("▶▶")
+                        }
+                    }
+                }
+            }
+        } else {
+            Text(
+                text = "No music loaded",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
+        }
         
         // Large cadence display
         CadenceDisplay(

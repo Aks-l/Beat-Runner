@@ -1,5 +1,7 @@
 package com.bpmrun.feature.running.presentation
 
+import android.app.Application
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bpmrun.core.audio.AudioEngine
@@ -7,13 +9,17 @@ import com.bpmrun.core.sensors.cadence.CadenceDetector
 import com.bpmrun.feature.running.domain.model.SessionSummary
 import com.bpmrun.feature.running.domain.usecase.StartRunUseCase
 import com.bpmrun.feature.running.domain.usecase.StopRunUseCase
+import com.bpmrun.feature.running.service.RunningService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
 @HiltViewModel
 class RunningViewModel @Inject constructor(
+    private val application: Application,
     private val startRunUseCase: StartRunUseCase,
     private val stopRunUseCase: StopRunUseCase,
     private val cadenceDetector: CadenceDetector,
@@ -24,40 +30,249 @@ class RunningViewModel @Inject constructor(
     val state: StateFlow<RunningScreenState> = _state.asStateFlow()
     
     private var currentSessionId: String? = null
+    private var pausedDuration: Long = 0 // Track total paused time
+    private var targetTempo: Float = 1.0f // Target tempo to smoothly transition to
+    private var currentSmoothedTempo: Float = 1.0f // Current smoothed tempo value
+    
+    // Configuration for tempo matching
+    private val minTempo = 0.5f // Minimum tempo (50% speed) TODO: make configurable
+    private val maxTempo = 1.2f // Maximum tempo (120% speed) TODO: make configurable
+    private val defaultTempoWhenStopped = 0.5f // Tempo when cadence = 0 (50% speed)
     
     init {
         observeCadence()
+        observeAudioPlayback()
+        observeAudioPosition()
+        startTimer()
+        startTempoSmoother()
     }
     
     private fun observeCadence() {
         cadenceDetector.getCadenceFlow()
             .onEach { cadenceData ->
-                _state.update { it.copy(
-                    cadence = cadenceData.cadence,
-                    stepCount = cadenceData.stepCount
-                )}
+                _state.update { currentState ->
+                    currentState.copy(
+                        cadence = cadenceData.cadence,
+                        stepCount = cadenceData.stepCount,
+                        maxCadence = maxOf(currentState.maxCadence, cadenceData.cadence)
+                    )
+                }
+                
+                // Automatically sync music tempo to cadence if running
+                if (_state.value.isRunning && !_state.value.isPaused) {
+                    if (cadenceData.cadence > 0) {
+                        syncMusicToCadence(cadenceData.cadence)
+                    } else {
+                        // When stopped/walking slowly, drop to minimum tempo instead of full speed
+                        if (_state.value.isTempoMatchEnabled) {
+                            targetTempo = defaultTempoWhenStopped
+                        }
+                    }
+                }
             }
             .launchIn(viewModelScope)
+    }
+    
+    private fun observeAudioPlayback() {
+        audioEngine.getPlaybackState()
+            .onEach { playbackState ->
+                _state.update { 
+                    it.copy(
+                        currentTrack = when (playbackState) {
+                            is com.bpmrun.core.audio.PlaybackState.Playing -> playbackState.track.title
+                            is com.bpmrun.core.audio.PlaybackState.Paused -> playbackState.track.title
+                            else -> null
+                        },
+                        trackDuration = when (playbackState) {
+                            is com.bpmrun.core.audio.PlaybackState.Playing -> playbackState.track.duration
+                            is com.bpmrun.core.audio.PlaybackState.Paused -> playbackState.track.duration
+                            else -> 0L
+                        },
+                        isPlaying = playbackState is com.bpmrun.core.audio.PlaybackState.Playing,
+                        currentTempo = when (playbackState) {
+                            is com.bpmrun.core.audio.PlaybackState.Playing -> playbackState.tempo
+                            else -> it.currentTempo // Keep current tempo when not playing
+                        }
+                    )
+                }
+            }
+            .launchIn(viewModelScope)
+    }
+    
+    /**
+     * Continuously poll audio position while playing
+     * This is necessary because tempo can vary, making timer-based tracking inaccurate
+     */
+    private fun observeAudioPosition() {
+        viewModelScope.launch {
+            while (true) {
+                delay(500) // Poll twice per second for smooth progress
+                
+                if (_state.value.isPlaying) {
+                    val position = audioEngine.getCurrentPosition()
+                    _state.update { it.copy(trackPosition = position) }
+                }
+            }
+        }
+    }
+    
+    /**
+     * Smoothly interpolate tempo changes to avoid jarring transitions
+     * Updates at 100ms intervals with exponential smoothing
+     */
+    private fun startTempoSmoother() {
+        viewModelScope.launch {
+            while (true) {
+                delay(100) // Update 10 times per second for smooth transitions
+                
+                if (_state.value.isTempoMatchEnabled) {
+                    // Exponential smoothing: gradually approach target tempo
+                    val alpha = 0.15f // Smoothing factor (lower = smoother but slower)
+                    val diff = targetTempo - currentSmoothedTempo
+                    
+                    // Only update if there's a meaningful difference (avoid unnecessary updates)
+                    if (kotlin.math.abs(diff) > 0.001f) {
+                        currentSmoothedTempo += diff * alpha
+                        audioEngine.setTempo(currentSmoothedTempo)
+                        _state.update { it.copy(currentTempo = currentSmoothedTempo) }
+                    }
+                }
+            }
+        }
+    }
+    
+    /**
+     * Timer that updates duration every second while running
+     */
+    private fun startTimer() {
+        viewModelScope.launch {
+            while (true) {
+                delay(1000) // Update every second
+                
+                val currentState = _state.value
+                if (currentState.isRunning && !currentState.isPaused && currentState.sessionStartTime > 0) {
+                    val elapsedMillis = System.currentTimeMillis() - currentState.sessionStartTime - pausedDuration
+                    
+                    Log.d("RunningViewModel", "Timer update - elapsed: ${elapsedMillis / 1000} seconds, isRunning: ${currentState.isRunning}, isPaused: ${currentState.isPaused}")
+                    
+                    // Store duration in MILLISECONDS (toDurationString expects milliseconds)
+                    _state.update { it.copy(duration = elapsedMillis) }
+                }
+            }
+        }
+    }
+    
+    /**
+     * Sync music tempo to running cadence
+     * Formula: tempo multiplier = cadence / track BPM
+     */
+    private fun syncMusicToCadence(cadence: Int) {
+        // Only sync if tempo matching is enabled
+        if (!_state.value.isTempoMatchEnabled) return
+        
+        val trackBpm = _state.value.trackBpm ?: return
+        if (trackBpm == 0) return
+        
+        // Calculate tempo multiplier to match cadence
+        val tempoMultiplier = cadence.toFloat() / trackBpm.toFloat()
+        
+        // Apply with constraints (min to max tempo)
+        val constrainedTempo = tempoMultiplier.coerceIn(minTempo, maxTempo)
+        
+        // Set as target - the smoother will gradually transition to it
+        targetTempo = constrainedTempo
+    }
+    
+    fun toggleTempoMatch() {
+        val newValue = !_state.value.isTempoMatchEnabled
+        
+        Log.d("RunningViewModel", "Toggle tempo match: $newValue, current cadence: ${_state.value.cadence}")
+        
+        _state.update { it.copy(isTempoMatchEnabled = newValue) }
+        
+        if (newValue) {
+            // Enabling tempo match
+            if (_state.value.cadence > 0) {
+                // If running, sync to current cadence
+                syncMusicToCadence(_state.value.cadence)
+            } else {
+                // If stopped (cadence = 0), set to minimum tempo
+                targetTempo = defaultTempoWhenStopped
+                currentSmoothedTempo = defaultTempoWhenStopped
+                audioEngine.setTempo(defaultTempoWhenStopped)
+                
+                Log.d("RunningViewModel", "Setting tempo to default (stopped): $defaultTempoWhenStopped")
+                
+                _state.update { it.copy(currentTempo = defaultTempoWhenStopped) }
+            }
+        } else {
+            // Disabling tempo match - reset to normal speed
+            targetTempo = 1.0f
+            currentSmoothedTempo = 1.0f
+            audioEngine.setTempo(1.0f)
+            
+            Log.d("RunningViewModel", "Resetting tempo to normal: 1.0")
+            
+            _state.update { it.copy(currentTempo = 1.0f) }
+        }
+        
+        Log.d("RunningViewModel", "After toggle - currentTempo in state: ${_state.value.currentTempo}")
+    }
+    
+    fun playPauseMusic() {
+        if (_state.value.isPlaying) {
+            audioEngine.pause()
+        } else {
+            audioEngine.play()
+        }
+    }
+    
+    fun skipToNext() {
+        // TODO: Implement playlist functionality
+        // For now, just restart the current track
+        audioEngine.seekTo(0)
+    }
+    
+    fun skipToPrevious() {
+        // If more than 3 seconds in, restart current track
+        // Otherwise go to previous track (TODO: implement playlist)
+        if (_state.value.trackPosition > 3000) {
+            audioEngine.seekTo(0)
+        } else {
+            // TODO: Previous track in playlist
+            audioEngine.seekTo(0)
+        }
     }
     
     fun startRun() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             
+            Log.d("RunningViewModel", "Starting run...")
+            
+            // Start foreground service for background operation
+            RunningService.startService(application)
+            
             startRunUseCase().let { result ->
                 when (result) {
                     is com.bpmrun.core.common.result.Result.Success -> {
                         currentSessionId = result.data.id
+                        val startTime = result.data.startTime.toEpochMilli()
+                        
+                        Log.d("RunningViewModel", "Run started - sessionId: ${result.data.id}, startTime: $startTime")
+                        
                         _state.update {
                             it.copy(
                                 isLoading = false,
                                 isRunning = true,
-                                sessionStartTime = result.data.startTime.toEpochMilli()
+                                sessionStartTime = startTime
                             )
                         }
                     }
                     is com.bpmrun.core.common.result.Result.Error -> {
                         _state.update { it.copy(isLoading = false) }
+                        // Stop service if start failed
+                        RunningService.stopService(application)
                     }
                     else -> {}
                 }
@@ -70,6 +285,9 @@ class RunningViewModel @Inject constructor(
             val sessionId = currentSessionId ?: return@launch
             _state.update { it.copy(isLoading = true) }
             
+            // Stop foreground service
+            RunningService.stopService(application)
+            
             val summary = SessionSummary(
                 finalDistance = _state.value.distance,
                 finalDuration = _state.value.duration,
@@ -81,7 +299,13 @@ class RunningViewModel @Inject constructor(
             stopRunUseCase(sessionId, summary).let { result ->
                 when (result) {
                     is com.bpmrun.core.common.result.Result.Success -> {
-                        _state.update { it.copy(isLoading = false, isRunning = false) }
+                        _state.update { it.copy(
+                            isLoading = false,
+                            isRunning = false,
+                            sessionStartTime = 0
+                        )}
+                        // Reset paused duration for next run
+                        pausedDuration = 0
                     }
                     is com.bpmrun.core.common.result.Result.Error -> {
                         _state.update { it.copy(isLoading = false) }
@@ -93,17 +317,61 @@ class RunningViewModel @Inject constructor(
     }
     
     fun pauseRun() {
+        val wasPaused = _state.value.isPaused
         _state.update { it.copy(isPaused = !it.isPaused) }
+        
         if (_state.value.isPaused) {
-            audioEngine.pause()
+            // Record pause start time
+            _state.update { it.copy(pauseStartTime = System.currentTimeMillis()) }
+            RunningService.pauseService(application)
         } else {
-            audioEngine.play()
+            // Add to total paused duration
+            val pauseStart = _state.value.pauseStartTime
+            if (pauseStart > 0) {
+                pausedDuration += System.currentTimeMillis() - pauseStart
+                _state.update { it.copy(pauseStartTime = 0) }
+            }
+            RunningService.resumeService(application)
+        }
+    }
+    
+    fun loadMusic(uri: android.net.Uri) {
+        viewModelScope.launch {
+            Log.d("RunningViewModel", "Loading music from URI: $uri")
+            
+            val result = audioEngine.loadTrack(uri)
+            
+            Log.d("RunningViewModel", "Load result: $result")
+            
+            when (result) {
+                is com.bpmrun.core.common.result.Result.Success -> {
+                    Log.d("RunningViewModel", "Successfully loaded track: ${result.data.title}, BPM: ${result.data.bpm}")
+                    _state.update { it.copy(
+                        currentTrack = result.data.title,
+                        // TODO: Implement BPM detection in AudioEngineImpl
+                        trackBpm = result.data.bpm ?: 120 // Default to 120 BPM if unknown
+                    )}
+                    
+                    // Start playing the track if running
+                    if (_state.value.isRunning) {
+                        audioEngine.play()
+                    }
+                }
+                is com.bpmrun.core.common.result.Result.Error -> {
+                    Log.e("RunningViewModel", "Failed to load track: ${result.exception.message}")
+                }
+                else -> {
+                    Log.w("RunningViewModel", "Unexpected result type")
+                }
+            }
         }
     }
     
     override fun onCleared() {
         super.onCleared()
-        cadenceDetector.stopDetection()
+        // Flow collections in viewModelScope are automatically cancelled here
+        // Service continues independently - it manages sensor/audio lifecycle
+        // This ensures UI can be destroyed without stopping an active run
     }
 }
 
@@ -118,5 +386,13 @@ data class RunningScreenState(
     val duration: Long = 0,
     val pace: Double = 0.0,
     val caloriesBurned: Int = 0,
-    val sessionStartTime: Long = 0
+    val sessionStartTime: Long = 0,
+    val pauseStartTime: Long = 0, // Track when pause started
+    val currentTrack: String? = null,
+    val trackBpm: Int? = null,
+    val currentTempo: Float = 1.0f,
+    val trackPosition: Long = 0L, // Current position in track (milliseconds)
+    val trackDuration: Long = 0L, // Total track duration (milliseconds)
+    val isTempoMatchEnabled: Boolean = true, // Whether to match tempo to cadence
+    val isPlaying: Boolean = false // Whether music is currently playing
 )
