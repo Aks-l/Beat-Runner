@@ -15,7 +15,6 @@ This document provides detailed API specifications for core modules and interfac
 interface CadenceDetector {
     /**
      * Start detecting steps and calculating cadence.
-     * Must be called from a coroutine scope.
      */
     fun startDetection()
     
@@ -33,12 +32,6 @@ interface CadenceDetector {
     fun getCadenceFlow(): Flow<CadenceData>
     
     /**
-     * Calibrate the detector for current user.
-     * Should be called before first use or after significant change.
-     */
-    suspend fun calibrate(): Result<CalibrationData>
-    
-    /**
      * Check if required sensors are available on this device.
      */
     fun isAvailable(): Boolean
@@ -49,11 +42,6 @@ data class CadenceData(
     val cadence: Int,           // Steps per minute (SPM)
     val confidence: Float,      // 0.0 to 1.0
     val stepCount: Int = 0      // Total steps since start
-)
-
-data class CalibrationData(
-    val strideLength: Double,   // In meters
-    val sensitivity: Float      // 0.5 to 2.0
 )
 ```
 
@@ -71,6 +59,7 @@ class CadenceDetectorImpl @Inject constructor(
     
     private val stepTimestamps = ArrayDeque<Long>(WINDOW_SIZE)
     private var isDetecting = false
+    private var previousStepCount: Int = -1
     
     override fun startDetection() {
         if (isDetecting) return
@@ -93,9 +82,34 @@ class CadenceDetectorImpl @Inject constructor(
     
     private val stepListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
-            val timestamp = System.currentTimeMillis()
-            addStep(timestamp)
-            calculateCadence()
+            when (event.sensor.type) {
+                Sensor.TYPE_STEP_COUNTER -> {
+                    // Step counter returns cumulative steps since last reboot
+                    val currentStepCount = event.values[0].toInt()
+                    
+                    if (previousStepCount == -1) {
+                        previousStepCount = currentStepCount
+                        return
+                    }
+                    
+                    val stepsSinceLastEvent = currentStepCount - previousStepCount
+                    previousStepCount = currentStepCount
+                    
+                    if (stepsSinceLastEvent > 0) {
+                        val timestamp = System.currentTimeMillis()
+                        repeat(stepsSinceLastEvent) {
+                            addStep(timestamp)
+                        }
+                        calculateCadence()
+                    }
+                }
+                Sensor.TYPE_ACCELEROMETER -> {
+                    // Accelerometer-based detection
+                    val timestamp = System.currentTimeMillis()
+                    addStep(timestamp)
+                    calculateCadence()
+                }
+            }
         }
         
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
