@@ -32,6 +32,13 @@ class CadenceDetectorImpl @Inject constructor(
     private var totalSteps = 0
     private var previousStepCount: Int = -1
     
+    // Accelerometer step detection variables
+    private var lastAccelMagnitude = 0f
+    private var lastStepTime = 0L
+    private val accelHistory = ArrayDeque<Float>(10)
+    private val stepThreshold = 12.0f        // Magnitude threshold for step detection TODO: calibrate
+    private val minStepInterval = 200L       // Minimum 200ms between steps (max 300 SPM)
+    
     override fun startDetection() {
         if (isDetecting) return
         isDetecting = true
@@ -52,6 +59,11 @@ class CadenceDetectorImpl @Inject constructor(
         stepTimestamps.clear()
         totalSteps = 0
         previousStepCount = -1
+        
+        // Reset accelerometer state
+        lastAccelMagnitude = 0f
+        lastStepTime = 0L
+        accelHistory.clear()
     }
     
     override fun getCadenceFlow(): Flow<CadenceData> = _cadenceFlow.asStateFlow()
@@ -77,11 +89,11 @@ class CadenceDetectorImpl @Inject constructor(
     }
     
     private fun useAccelerometer() {
-        // TODO: Implement accelerometer-based step detection
+        // Use accelerometer for step detection with peak detection algorithm
         sensorManager.registerListener(
             stepListener,
             accelSensor,
-            SensorManager.SENSOR_DELAY_NORMAL
+            SensorManager.SENSOR_DELAY_GAME  // Higher frequency for better detection
         )
     }
     
@@ -120,11 +132,45 @@ class CadenceDetectorImpl @Inject constructor(
                 }
                 
                 Sensor.TYPE_ACCELEROMETER -> {
-                    // Accelerometer-based step detection
-                    // Each detected peak is one step
+                    // TODO: Test and refine 
+                    // Accelerometer-based step detection using peak detection
+                    val x = event.values[0]
+                    val y = event.values[1]
+                    val z = event.values[2]
+                    
+                    // Calculate magnitude of acceleration vector
+                    val magnitude = kotlin.math.sqrt(x * x + y * y + z * z)
+                    
+                    // Add to history for smoothing
+                    accelHistory.addLast(magnitude)
+                    if (accelHistory.size > 10) {
+                        accelHistory.removeFirst()
+                    }
+                    
+                    // Need at least 5 samples for peak detection
+                    if (accelHistory.size < 5) return
+                    
                     val timestamp = System.currentTimeMillis()
-                    addStep(timestamp)
-                    calculateCadence()
+                    
+                    // Check if enough time has passed since last step
+                    if (timestamp - lastStepTime < minStepInterval) return
+                    
+                    // Calculate average for noise reduction
+                    val avgMagnitude = accelHistory.average().toFloat()
+                    
+                    // Detect peak: current magnitude is higher than threshold
+                    // and higher than previous magnitude (rising edge)
+                    if (avgMagnitude > stepThreshold && 
+                        avgMagnitude > lastAccelMagnitude &&
+                        lastAccelMagnitude < stepThreshold) {
+                        
+                        // Peak detected - register step
+                        addStep(timestamp)
+                        calculateCadence()
+                        lastStepTime = timestamp
+                    }
+                    
+                    lastAccelMagnitude = avgMagnitude
                 }
             }
         }
