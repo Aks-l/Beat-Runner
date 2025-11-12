@@ -65,6 +65,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:database"))
     implementation(project(":core:ui"))
+    implementation(project(":core:audio"))
     implementation(project(":feature:running"))
     implementation(project(":feature:music"))
     implementation(project(":feature:history"))
@@ -89,6 +90,7 @@ dependencies {
     // Lifecycle
     implementation(libs.lifecycle.runtime)
     implementation(libs.lifecycle.viewmodel)
+    implementation(libs.lifecycle.process)
 
     // Timber
     implementation(libs.timber)
