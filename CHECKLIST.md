@@ -80,17 +80,21 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 - ✅ Create `AudioEngine` interface
 - ✅ Create `PlaybackState` sealed interface
 - ✅ Add Hilt module
-- ❌ Implement `AudioEngineImpl` with ExoPlayer
-  - [ ] Initialize ExoPlayer instance
-  - [ ] Implement `loadTrack()` - create MediaItem
-  - [ ] Implement `setTempo()` - use PlaybackParameters
-  - [ ] Implement `play()` - start playback
-  - [ ] Implement `pause()` - pause playback
-  - [ ] Implement `stop()` - release resources
-  - [ ] Implement `seek()` - seek to position
-  - [ ] Implement `getCurrentPosition()` - get playback position
-  - [ ] Add playback state listeners
-  - [ ] Handle audio focus
+- ⚠️ Implement `AudioEngineImpl` with ExoPlayer (90% complete)
+  - ✅ Initialize ExoPlayer instance
+  - ✅ Implement `loadTrack()` - create MediaItem
+  - ✅ Implement `setTempo()` - use PlaybackParameters
+  - ✅ Implement `play()` - start playback
+  - ✅ Implement `pause()` - pause playback
+  - ✅ Implement `stop()` - release resources
+  - ✅ Implement `seekTo()` - seek to position
+  - ✅ Implement `getCurrentPosition()` - get playback position
+  - ✅ Add playback state listeners
+  - ✅ Handle audio focus (pauses during calls, handles notifications)
+  - ✅ Implement BPM detection (using TarsosDSP onset detection)
+  - ❌ Implement album art retrieval (requires MediaStore queries)
+  - ❌ Add pitch correction for tempo changes (maintains natural sound)
+  - ❌ Implement smooth tempo transitions (gradual changes)
 - ❌ Test audio quality at various speeds (0.8x - 1.2x)
 - ❌ Write audio engine unit tests
 

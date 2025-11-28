@@ -55,6 +55,8 @@ play-services-tasks = { group = "org.jetbrains.kotlinx", name = "kotlinx-corouti
 # Timber
 timber = { group = "com.jakewharton.timber", name = "timber", version = "5.0.1" }
 
+# Audio Processing - removed external dependency, using custom implementation
+
 # Testing
 junit = { group = "junit", name = "junit", version = "4.13.2" }
 mockk = { group = "io.mockk", name = "mockk", version = "1.13.8" }

@@ -38,5 +38,8 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
     
+    // Timber
+    implementation(libs.timber)
+    
     testImplementation(libs.junit)
 }
