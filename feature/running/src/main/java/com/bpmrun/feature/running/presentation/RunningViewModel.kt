@@ -23,7 +23,8 @@ class RunningViewModel @Inject constructor(
     private val startRunUseCase: StartRunUseCase,
     private val stopRunUseCase: StopRunUseCase,
     private val cadenceDetector: CadenceDetector,
-    private val audioEngine: AudioEngine
+    private val audioEngine: AudioEngine,
+    private val locationTracker: com.bpmrun.core.sensors.location.LocationTracker
 ) : ViewModel() {
     
     private val _state = MutableStateFlow(RunningScreenState())
@@ -43,6 +44,7 @@ class RunningViewModel @Inject constructor(
         observeCadence()
         observeAudioPlayback()
         observeAudioPosition()
+        observeLocation()
         startTimer()
         startTempoSmoother()
     }
@@ -71,6 +73,36 @@ class RunningViewModel @Inject constructor(
                 }
             }
             .launchIn(viewModelScope)
+    }
+    
+    private fun observeLocation() {
+        Log.d("RunningViewModel", "observeLocation() - Setting up location flow collection")
+        
+        locationTracker.getLocationFlow()
+            .onEach { locationData ->
+                Log.d("RunningViewModel", "Location flow onEach - Received location data")
+                
+                // Get the LocationTrackerImpl instance to access distance/pace methods
+                val tracker = locationTracker as? com.bpmrun.core.sensors.location.LocationTrackerImpl
+                
+                val distance = tracker?.getTotalDistance() ?: 0.0
+                val pace = tracker?.getCurrentPace(_state.value.duration) ?: 0.0
+                
+                _state.update { currentState ->
+                    currentState.copy(
+                        distance = distance,
+                        pace = pace,
+                        latitude = locationData.latitude,
+                        longitude = locationData.longitude,
+                        locationAccuracy = locationData.accuracy
+                    )
+                }
+                
+                Log.d("RunningViewModel", "Location update - distance: ${distance}m, pace: ${pace} min/km, lat: ${locationData.latitude}, lng: ${locationData.longitude}")
+            }
+            .launchIn(viewModelScope)
+        
+        Log.d("RunningViewModel", "observeLocation() - Flow collection launched")
     }
     
     private fun observeAudioPlayback() {
@@ -250,6 +282,15 @@ class RunningViewModel @Inject constructor(
             
             Log.d("RunningViewModel", "Starting run...")
             
+            // Check if location services are available
+            if (!locationTracker.isAvailable()) {
+                Log.w("RunningViewModel", "Location services not available")
+                // TODO: Show user message about GPS being unavailable
+            }
+            
+            // Start location tracking
+            locationTracker.startTracking()
+            
             // Start foreground service for background operation
             RunningService.startService(application)
             
@@ -271,7 +312,8 @@ class RunningViewModel @Inject constructor(
                     }
                     is com.bpmrun.core.common.result.Result.Error -> {
                         _state.update { it.copy(isLoading = false) }
-                        // Stop service if start failed
+                        // Stop service and tracking if start failed
+                        locationTracker.stopTracking()
                         RunningService.stopService(application)
                     }
                     else -> {}
@@ -284,6 +326,9 @@ class RunningViewModel @Inject constructor(
         viewModelScope.launch {
             val sessionId = currentSessionId ?: return@launch
             _state.update { it.copy(isLoading = true) }
+            
+            // Reset location tracking (completely stop, not just pause)
+            (locationTracker as? com.bpmrun.core.sensors.location.LocationTrackerImpl)?.reset()
             
             // Stop foreground service
             RunningService.stopService(application)
@@ -323,6 +368,7 @@ class RunningViewModel @Inject constructor(
         if (_state.value.isPaused) {
             // Record pause start time
             _state.update { it.copy(pauseStartTime = System.currentTimeMillis()) }
+            locationTracker.stopTracking() // Stop tracking distance while paused
             RunningService.pauseService(application)
         } else {
             // Add to total paused duration
@@ -331,6 +377,7 @@ class RunningViewModel @Inject constructor(
                 pausedDuration += System.currentTimeMillis() - pauseStart
                 _state.update { it.copy(pauseStartTime = 0) }
             }
+            locationTracker.startTracking() // Resume tracking distance
             RunningService.resumeService(application)
         }
     }
@@ -394,5 +441,8 @@ data class RunningScreenState(
     val trackPosition: Long = 0L, // Current position in track (milliseconds)
     val trackDuration: Long = 0L, // Total track duration (milliseconds)
     val isTempoMatchEnabled: Boolean = true, // Whether to match tempo to cadence
-    val isPlaying: Boolean = false // Whether music is currently playing
+    val isPlaying: Boolean = false, // Whether music is currently playing
+    val latitude: Double? = null, // Current latitude
+    val longitude: Double? = null, // Current longitude
+    val locationAccuracy: Float? = null // Location accuracy in meters
 )
