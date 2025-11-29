@@ -7,36 +7,62 @@ import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
 /**
- * Repository for accessing run history
+ * Repository interface for accessing run history.
+ *
+ * Provides methods for querying historical runs and aggregating statistics.
+ * Only returns completed runs (those with an end time).
+ *
+ * @see HistoryRepositoryImpl
+ * @see HistoricalRun
+ * @see RunStatistics
  */
 interface HistoryRepository {
+
     /**
-     * Get all historical runs
+     * Gets all completed historical runs.
+     *
+     * @return Flow emitting runs ordered by date, updating on changes.
      */
     fun getAllRuns(): Flow<List<HistoricalRun>>
-    
+
     /**
-     * Get runs within a time range
+     * Gets runs within a specific time range.
+     *
+     * @param start Start of the time range (inclusive).
+     * @param end End of the time range (inclusive).
+     * @return [Result.Success] with matching runs, or [Result.Error] on failure.
      */
     suspend fun getRunsInRange(start: Instant, end: Instant): Result<List<HistoricalRun>>
-    
+
     /**
-     * Get a specific run by ID
+     * Gets a specific run by ID.
+     *
+     * @param id The run session ID.
+     * @return [Result.Success] with the run, or [Result.Error] if not found.
      */
     suspend fun getRunById(id: String): Result<HistoricalRun>
-    
+
     /**
-     * Get statistics for all time
+     * Calculates all-time aggregate statistics.
+     *
+     * @return [Result.Success] with aggregated stats across all runs.
      */
     suspend fun getAllTimeStatistics(): Result<RunStatistics>
-    
+
     /**
-     * Get statistics for a specific time range
+     * Calculates statistics for a specific time range.
+     *
+     * @param start Start of the time range (inclusive).
+     * @param end End of the time range (inclusive).
+     * @return [Result.Success] with aggregated stats for the period.
      */
     suspend fun getStatisticsInRange(start: Instant, end: Instant): Result<RunStatistics>
-    
+
     /**
-     * Delete a run by ID
+     * Deletes a run from history.
+     *
+     * @param id The run session ID to delete.
+     * @return [Result.Success] on success, [Result.Error] on failure.
      */
     suspend fun deleteRun(id: String): Result<Unit>
 }

@@ -8,7 +8,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * Large cadence display component
+ * Large cadence display component for the running screen.
+ *
+ * Displays the current cadence prominently in a card with the value
+ * shown in displayLarge typography and "SPM" (steps per minute) label below.
+ *
+ * @param cadence Current cadence value in steps per minute.
+ * @param modifier Modifier for the card container.
  */
 @Composable
 fun CadenceDisplay(
@@ -43,7 +49,14 @@ fun CadenceDisplay(
 }
 
 /**
- * Statistics card component
+ * Reusable statistics card component.
+ *
+ * Displays a labeled value in a card format, used for showing
+ * running metrics like time, distance, pace, and calories.
+ *
+ * @param label Descriptive label for the statistic.
+ * @param value Formatted value string to display.
+ * @param modifier Modifier for the card container.
  */
 @Composable
 fun StatCard(
