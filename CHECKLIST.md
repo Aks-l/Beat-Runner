@@ -139,13 +139,15 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 - ✅ Tempo sync algorithm implemented
   - ✅ Calculate tempo multiplier (cadence / trackBpm)
   - ✅ Configurable min/max tempo (0.5x - 1.2x)
-  - ✅ Default tempo when stopped (0.5x)
+  - ✅ Default tempo when below threshold (0.5x)
+  - ✅ Minimum cadence threshold before sync activates (120 SPM)
 - ✅ Smooth tempo transitions via `startTempoSmoother()`
   - ✅ Exponential smoothing (alpha = 0.15)
   - ✅ 100ms update interval
 - ✅ User toggle for tempo match on/off
 - ⚠️ Should be extracted to `TempoSyncManager` class
 - ⚠️ Min/max tempo hardcoded - should be user configurable
+- ⚠️ Min cadence threshold hardcoded (120 SPM) - should be user configurable
 - ❌ Fine-tune responsiveness vs stability
 
 ---
