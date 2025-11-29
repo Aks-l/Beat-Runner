@@ -284,6 +284,7 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 - ❌ Animations and transitions
 - ❌ Empty/Loading/Error states
 - ❌ Accessibility improvements
+- ❌ Landscape mode support (responsive layouts)
 
 ---
 
