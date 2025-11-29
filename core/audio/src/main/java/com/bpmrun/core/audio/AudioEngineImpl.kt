@@ -18,6 +18,23 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Implementation of [AudioEngine] using Media3 ExoPlayer.
+ *
+ * Provides music playback with real-time tempo adjustment for cadence synchronization.
+ * Tempo can be adjusted from 0.5x to 2.0x without changing pitch significantly.
+ *
+ * Features:
+ * - Media loading with metadata extraction
+ * - Real-time tempo/speed adjustment
+ * - Playback state observation via Flow
+ * - Standard playback controls (play, pause, stop, seek)
+ *
+ * @property context Application context for ExoPlayer initialization.
+ *
+ * @see AudioEngine
+ * @see PlaybackState
+ */
 @Singleton
 class AudioEngineImpl @Inject constructor(
     @ApplicationContext private val context: Context
@@ -174,6 +191,15 @@ class AudioEngineImpl @Inject constructor(
         return player?.currentPosition ?: 0L
     }
     
+    /**
+     * Extracts audio metadata from a media file URI.
+     *
+     * Uses [MediaMetadataRetriever] to read title, artist, duration, and album art.
+     * BPM detection is not yet implemented.
+     *
+     * @param uri The URI of the audio file to analyze.
+     * @return [TrackMetadata] containing extracted information.
+     */
     private fun extractMetadata(uri: Uri): TrackMetadata {
         val retriever = MediaMetadataRetriever()
         return try {
@@ -199,12 +225,27 @@ class AudioEngineImpl @Inject constructor(
         }
     }
     
+    /**
+     * Releases ExoPlayer resources.
+     *
+     * Should be called when the audio engine is no longer needed to free system resources.
+     * After calling this method, the engine cannot be used without re-initialization.
+     */
     fun release() {
         player?.removeListener(playerListener)
         player?.release()
         player = null
     }
     
+    /**
+     * Internal data class holding extracted track metadata.
+     *
+     * @property title Track title or filename if unavailable.
+     * @property artist Artist name or "Unknown Artist".
+     * @property albumArt URI to album artwork, if available.
+     * @property duration Track duration in milliseconds.
+     * @property bpm Detected beats per minute, or null if not analyzed.
+     */
     private data class TrackMetadata(
         val title: String,
         val artist: String,

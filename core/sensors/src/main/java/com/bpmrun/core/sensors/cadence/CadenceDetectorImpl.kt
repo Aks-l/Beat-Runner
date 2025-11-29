@@ -15,6 +15,22 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
 
+/**
+ * Implementation of [CadenceDetector] using Android hardware sensors.
+ *
+ * Automatically selects the best available sensor in priority order:
+ * 1. Step Detector sensor - most accurate, fires once per step
+ * 2. Step Counter sensor - cumulative count since boot
+ * 3. Accelerometer - fallback using peak detection algorithm
+ *
+ * Calculates cadence using a sliding window of recent step timestamps.
+ * The window size is configurable via [Constants.CADENCE_WINDOW_SIZE].
+ *
+ * @property context Application context for sensor manager access.
+ *
+ * @see CadenceDetector
+ * @see CadenceData
+ */
 @Singleton
 class CadenceDetectorImpl @Inject constructor(
     @ApplicationContext private val context: Context
@@ -27,18 +43,33 @@ class CadenceDetectorImpl @Inject constructor(
     
     private val _cadenceFlow = MutableStateFlow(CadenceData(0, 0, 0f))
     
+    /** Sliding window of recent step timestamps for cadence calculation. */
     private val stepTimestamps = ArrayDeque<Long>(Constants.CADENCE_WINDOW_SIZE)
+    
+    /** Flag indicating whether detection is currently active. */
     private var isDetecting = false
+    
+    /** Total step count accumulated during this detection session. */
     private var totalSteps = 0
+    
+    /** Previous step count reading from step counter sensor (for delta calculation). */
     private var previousStepCount: Int = -1
-    
-    // Accelerometer step detection variables
+
+    /** Last recorded acceleration magnitude for peak detection. */
     private var lastAccelMagnitude = 0f
-    private var lastStepTime = 0L
-    private val accelHistory = ArrayDeque<Float>(10)
-    private val stepThreshold = 12.0f        // Magnitude threshold for step detection TODO: calibrate
-    private val minStepInterval = 200L       // Minimum 200ms between steps (max 300 SPM)
     
+    /** Timestamp of last detected step from accelerometer. */
+    private var lastStepTime = 0L
+    
+    /** Recent acceleration readings for smoothing/noise reduction. */
+    private val accelHistory = ArrayDeque<Float>(10)
+    
+    /** Acceleration magnitude threshold for step detection. */
+    private val stepThreshold = 12.0f        // Magnitude threshold for step detection TODO: calibrate
+    
+    /** Minimum time between steps (200ms = max 300 SPM). */
+    private val minStepInterval = 200L       // Minimum 200ms between steps (max 300 SPM)
+
     override fun startDetection() {
         if (isDetecting) return
         isDetecting = true
@@ -178,6 +209,13 @@ class CadenceDetectorImpl @Inject constructor(
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
     }
     
+    /**
+     * Records a step at the given timestamp.
+     *
+     * Adds the timestamp to the sliding window and maintains window size.
+     *
+     * @param timestamp The timestamp when the step was detected.
+     */
     private fun addStep(timestamp: Long) {
         totalSteps++
         stepTimestamps.addLast(timestamp)
@@ -187,6 +225,13 @@ class CadenceDetectorImpl @Inject constructor(
         }
     }
     
+    /**
+     * Calculates current cadence from the step timestamp window.
+     *
+     * Computes steps per minute based on the time span covered by the window.
+     * Emits a [CadenceData] with the calculated cadence and confidence level.
+     * Confidence is based on how full the sliding window is.
+     */
     private fun calculateCadence() {
         if (stepTimestamps.size < 2) return
         

@@ -19,7 +19,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bpmrun.feature.music.domain.model.MusicTrack
 
 /**
- * Music selection screen with library browsing
+ * Music selection screen for browsing and selecting tracks.
+ *
+ * Displays the device's music library with search functionality.
+ * When a track is selected, it triggers the callback to load it
+ * in the audio engine.
+ *
+ * @param viewModel ViewModel providing state and event handlers.
+ * @param onTrackSelected Callback invoked with the selected track's URI.
  */
 @Composable
 fun MusicSelectionScreen(
@@ -135,6 +142,16 @@ fun MusicSelectionContent(
     }
 }
 
+/**
+ * Individual track item in the music list.
+ *
+ * Displays track title, artist, duration, and BPM if available.
+ * Shows selection state through container color.
+ *
+ * @param track The track data to display.
+ * @param isSelected Whether this track is currently selected.
+ * @param onClick Callback when the item is clicked.
+ */
 @Composable
 fun MusicTrackItem(
     track: MusicTrack,
@@ -206,6 +223,12 @@ fun MusicTrackItem(
     }
 }
 
+/**
+ * Formats a duration in milliseconds to a human-readable string.
+ *
+ * @param durationMs Duration in milliseconds.
+ * @return Formatted string in "m:ss" format (e.g., "3:45").
+ */
 private fun formatDuration(durationMs: Long): String {
     val totalSeconds = durationMs / 1000
     val minutes = totalSeconds / 60

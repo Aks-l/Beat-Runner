@@ -10,6 +10,17 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * ViewModel for the run history screen.
+ *
+ * Manages loading of historical runs and aggregate statistics.
+ * Supports deleting individual runs.
+ *
+ * @property historyRepository Repository for accessing run history.
+ *
+ * @see HistoryState
+ * @see HistoricalRun
+ */
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
     private val historyRepository: HistoryRepository
@@ -71,6 +82,14 @@ class HistoryViewModel @Inject constructor(
     }
 }
 
+/**
+ * UI state for the history screen.
+ *
+ * @property isLoading Whether data is being loaded.
+ * @property runs List of historical runs to display.
+ * @property statistics Aggregate statistics, or null if not loaded.
+ * @property errorMessage Error message to display, or null.
+ */
 data class HistoryState(
     val isLoading: Boolean = true,
     val runs: List<HistoricalRun> = emptyList(),
