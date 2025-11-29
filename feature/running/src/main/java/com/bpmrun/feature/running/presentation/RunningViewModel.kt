@@ -37,7 +37,8 @@ class RunningViewModel @Inject constructor(
     // Configuration for tempo matching
     private val minTempo = 0.5f // Minimum tempo (50% speed) TODO: make configurable
     private val maxTempo = 1.2f // Maximum tempo (120% speed) TODO: make configurable
-    private val defaultTempoWhenStopped = 0.5f // Tempo when cadence = 0 (50% speed)
+    private val defaultTempoWhenStopped = 0.5f // Tempo when cadence below threshold
+    private val minCadenceForTempoSync = 120 // TODO: Make user-configurable - cadence must exceed this before tempo sync activates
     
     init {
         observeCadence()
@@ -60,10 +61,10 @@ class RunningViewModel @Inject constructor(
                 
                 // Automatically sync music tempo to cadence if running
                 if (_state.value.isRunning && !_state.value.isPaused) {
-                    if (cadenceData.cadence > 0) {
+                    if (cadenceData.cadence >= minCadenceForTempoSync) {
                         syncMusicToCadence(cadenceData.cadence)
                     } else {
-                        // When stopped/walking slowly, drop to minimum tempo instead of full speed
+                        // Below threshold - use default slow tempo
                         if (_state.value.isTempoMatchEnabled) {
                             targetTempo = defaultTempoWhenStopped
                         }

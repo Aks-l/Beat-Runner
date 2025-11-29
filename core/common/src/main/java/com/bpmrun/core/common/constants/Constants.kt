@@ -2,7 +2,7 @@ package com.bpmrun.core.common.constants
 
 object Constants {
     // Cadence
-    const val MIN_CADENCE = 120
+    const val MIN_CADENCE_FOR_TEMPO_SYNC = 120  // TODO: Make user-configurable - minimum cadence before tempo sync activates
     const val MAX_CADENCE = 220
     const val OPTIMAL_CADENCE_MIN = 170
     const val OPTIMAL_CADENCE_MAX = 180
