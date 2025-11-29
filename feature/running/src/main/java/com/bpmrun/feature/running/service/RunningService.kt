@@ -24,8 +24,28 @@ import android.util.Log
 import javax.inject.Inject
 
 /**
- * Foreground service that keeps running session active in background.
- * Maintains sensor detection and audio playback even when app is not visible.
+ * Foreground service that keeps the running session active in the background.
+ *
+ * Maintains sensor detection and audio playback even when the app is not visible.
+ * Uses [ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH] on Android Q+ for proper
+ * foreground service classification.
+ *
+ * Features:
+ * - Persistent notification showing current cadence
+ * - Notification actions for stopping the run
+ * - Automatic sensor lifecycle management
+ * - Survives app process death (but won't auto-restart)
+ *
+ * Usage:
+ * ```kotlin
+ * RunningService.startService(context)  // Start run
+ * RunningService.pauseService(context)  // Pause (stops music)
+ * RunningService.resumeService(context) // Resume (starts music)
+ * RunningService.stopService(context)   // Stop run completely
+ * ```
+ *
+ * @see CadenceDetector
+ * @see AudioEngine
  */
 @AndroidEntryPoint
 class RunningService : Service() {
@@ -177,6 +197,14 @@ class RunningService : Service() {
         const val ACTION_RESUME_RUN = "com.bpmrun.ACTION_RESUME_RUN"
         const val ACTION_STOP_RUN = "com.bpmrun.ACTION_STOP_RUN"
         
+        /**
+         * Starts the running service and begins a new run session.
+         *
+         * Starts the service as a foreground service with a persistent notification.
+         * Also begins cadence detection.
+         *
+         * @param context Context to start the service from.
+         */
         fun startService(context: Context) {
             val intent = Intent(context, RunningService::class.java).apply {
                 action = ACTION_START_RUN
@@ -184,6 +212,13 @@ class RunningService : Service() {
             context.startForegroundService(intent)
         }
         
+        /**
+         * Pauses the running session.
+         *
+         * Pauses music playback but keeps sensors and service running.
+         *
+         * @param context Context to send the intent from.
+         */
         fun pauseService(context: Context) {
             val intent = Intent(context, RunningService::class.java).apply {
                 action = ACTION_PAUSE_RUN
@@ -191,6 +226,13 @@ class RunningService : Service() {
             context.startService(intent)
         }
         
+        /**
+         * Resumes a paused running session.
+         *
+         * Resumes music playback.
+         *
+         * @param context Context to send the intent from.
+         */
         fun resumeService(context: Context) {
             val intent = Intent(context, RunningService::class.java).apply {
                 action = ACTION_RESUME_RUN
@@ -198,6 +240,13 @@ class RunningService : Service() {
             context.startService(intent)
         }
         
+        /**
+         * Stops the running service and ends the session.
+         *
+         * Removes the foreground notification and stops the service.
+         *
+         * @param context Context to send the intent from.
+         */
         fun stopService(context: Context) {
             val intent = Intent(context, RunningService::class.java).apply {
                 action = ACTION_STOP_RUN
