@@ -25,6 +25,15 @@ import com.bpmrun.feature.running.presentation.RunningViewModel
 import com.bpmrun.feature.music.presentation.MusicSelectionScreen
 import com.bpmrun.feature.history.presentation.HistoryScreen
 
+/**
+ * Main navigation graph for the BPM Run app.
+ *
+ * Sets up bottom navigation with three tabs (Run, Music, History)
+ * and handles navigation between screens. Shares the [RunningViewModel]
+ * across destinations so music selection can update the running session.
+ *
+ * @param navController The navigation controller to use. Defaults to new instance.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BpmRunNavGraph(
@@ -101,15 +110,34 @@ fun BpmRunNavGraph(
     }
 }
 
+/**
+ * Sealed class defining navigation destinations in the app.
+ *
+ * Each screen has a route pattern, display label, and icon for the bottom nav.
+ *
+ * @property route Navigation route pattern.
+ * @property label Display label for bottom navigation.
+ * @property icon Icon to display in bottom navigation.
+ */
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
+
+    /** Main running session screen. */
     object Running : Screen("running", "Run", Icons.Default.PlayArrow)
+
+    /** Music library and selection screen. */
     object Music : Screen("music", "Music", Icons.Default.Search)
+
+    /** Run history and statistics screen. */
     object History : Screen("history", "History", Icons.Default.List)
+
+    /** Post-run summary screen (with session ID argument). */
     object Summary : Screen("summary/{sessionId}", "Summary", Icons.Default.List) {
+        /** Creates a route to the summary screen for a specific session. */
         fun createRoute(sessionId: String) = "summary/$sessionId"
     }
 }
 
+/** List of screens to show in the bottom navigation bar. */
 private val bottomNavItems = listOf(
     Screen.Running,
     Screen.Music,
