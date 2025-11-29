@@ -23,7 +23,7 @@ interface CadenceDao {
      * @param sessionId The ID of the [com.bpmrun.core.database.entity.RunSessionEntity] to query.
      * @return A [Flow] emitting the list of cadence points, updating when data changes.
      */
-    @Query("SELECT * FROM cadence_points WHERE sessionId = :sessionId ORDER BY timestamp ASC")
+    @Query("SELECT * FROM cadence_points WHERE sessionId = :sessionId ORDER BY timestampMillis ASC")
     fun getPointsForSession(sessionId: Long): Flow<List<CadencePointEntity>>
 
     /**
