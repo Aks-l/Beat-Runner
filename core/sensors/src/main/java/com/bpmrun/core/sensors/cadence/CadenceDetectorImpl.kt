@@ -7,6 +7,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import com.bpmrun.core.common.constants.Constants
 import com.bpmrun.core.common.exception.SensorNotAvailableException
+import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,9 +45,18 @@ class CadenceDetectorImpl @Inject constructor(
         isDetecting = true
         
         when {
-            stepDetectorSensor != null -> useStepDetector()
-            stepCounterSensor != null -> useStepCounter()
-            accelSensor != null -> useAccelerometer()
+            stepDetectorSensor != null -> {
+                Log.d("CadenceDetector", "Using TYPE_STEP_DETECTOR sensor")
+                useStepDetector()
+            }
+            stepCounterSensor != null -> {
+                Log.d("CadenceDetector", "Using TYPE_STEP_COUNTER sensor (fallback)")
+                useStepCounter()
+            }
+            accelSensor != null -> {
+                Log.d("CadenceDetector", "Using TYPE_ACCELEROMETER sensor (fallback)")
+                useAccelerometer()
+            }
             else -> throw SensorNotAvailableException()
         }
     }
@@ -185,12 +195,27 @@ class CadenceDetectorImpl @Inject constructor(
         if (stepTimestamps.size > Constants.CADENCE_WINDOW_SIZE) {
             stepTimestamps.removeFirst()
         }
+        
+        Log.d("CadenceDetector", "Step detected! Total: $totalSteps, Window size: ${stepTimestamps.size}")
     }
     
     private fun calculateCadence() {
-        if (stepTimestamps.size < 2) return
+        if (stepTimestamps.size < 2) {
+            _cadenceFlow.value = CadenceData(
+                timestamp = System.currentTimeMillis(),
+                cadence = 0,
+                confidence = 0f,
+                stepCount = totalSteps
+            )
+            return
+        }
         
         val timeWindow = stepTimestamps.last() - stepTimestamps.first()
+        //Avoid division by zero and ensure reasonable time window
+        if (timeWindow < 100) {
+            return
+        }
+        
         val stepsInWindow = stepTimestamps.size
         
         // Convert to steps per minute
@@ -201,7 +226,7 @@ class CadenceDetectorImpl @Inject constructor(
         
         _cadenceFlow.value = CadenceData(
             timestamp = System.currentTimeMillis(),
-            cadence = cadence.coerceIn(Constants.MIN_CADENCE, Constants.MAX_CADENCE),
+            cadence = cadence.coerceIn(0, Constants.MAX_CADENCE),
             confidence = confidence,
             stepCount = totalSteps
         )
