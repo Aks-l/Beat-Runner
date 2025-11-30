@@ -32,7 +32,7 @@ interface TrackDao {
      * @return The [TrackEntity] if found, or null if no track exists with that ID.
      */
     @Query("SELECT * FROM tracks WHERE id = :id")
-    suspend fun getTrackById(id: Long): TrackEntity?
+    suspend fun getTrackById(id: String): TrackEntity?
 
     /**
      * Searches for tracks matching a query string.
@@ -55,8 +55,41 @@ interface TrackDao {
      * @param maxBpm The maximum BPM (inclusive).
      * @return A list of tracks within the BPM range.
      */
-    @Query("SELECT * FROM tracks WHERE bpm >= :minBpm AND bpm <= :maxBpm")
+    @Query("SELECT * FROM tracks WHERE dominantBpm >= :minBpm AND dominantBpm <= :maxBpm")
     suspend fun getTracksByBpmRange(minBpm: Int, maxBpm: Int): List<TrackEntity>
+
+    /**
+     * Retrieves all tracks that haven't been analyzed for BPM yet.
+     *
+     * @return List of tracks where dominantBpm is null.
+     */
+    @Query("SELECT * FROM tracks WHERE dominantBpm IS NULL")
+    suspend fun getTracksWithoutBpm(): List<TrackEntity>
+
+    /**
+     * Updates the BPM information for a track.
+     *
+     * @param trackId The track ID to update.
+     * @param dominantBpm The primary BPM value.
+     * @param bpmSource Source of the BPM ("METADATA" or "ANALYZED").
+     * @param hasVariableBpm Whether the track has variable tempo.
+     * @param bpmConfidence Confidence level of detection.
+     */
+    @Query("""
+        UPDATE tracks 
+        SET dominantBpm = :dominantBpm, 
+            bpmSource = :bpmSource, 
+            hasVariableBpm = :hasVariableBpm, 
+            bpmConfidence = :bpmConfidence 
+        WHERE id = :trackId
+    """)
+    suspend fun updateBpmInfo(
+        trackId: String,
+        dominantBpm: Int,
+        bpmSource: String,
+        hasVariableBpm: Boolean,
+        bpmConfidence: Float?
+    )
 
     /**
      * Inserts a single track into the library.
@@ -86,4 +119,12 @@ interface TrackDao {
      */
     @Delete
     suspend fun delete(track: TrackEntity)
+
+    /**
+     * Deletes a track by its ID.
+     *
+     * @param trackId The ID of the track to delete.
+     */
+    @Query("DELETE FROM tracks WHERE id = :trackId")
+    suspend fun deleteById(trackId: String)
 }
