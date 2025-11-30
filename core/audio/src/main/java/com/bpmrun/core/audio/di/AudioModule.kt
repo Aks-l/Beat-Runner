@@ -5,7 +5,6 @@ import com.bpmrun.core.audio.AudioEngine
 import com.bpmrun.core.audio.AudioEngineImpl
 import com.bpmrun.core.audio.bpm.BeatDetector
 import com.bpmrun.core.audio.bpm.BpmAnalyzer
-import com.bpmrun.core.audio.bpm.BpmAnalyzerImpl
 import com.bpmrun.core.audio.bpm.MetadataReader
 import dagger.Module
 import dagger.Provides
@@ -19,7 +18,10 @@ import javax.inject.Singleton
  *
  * Provides:
  * - [AudioEngine] for music playback with tempo control
- * - [BpmAnalyzer] for detecting track BPM from metadata or audio analysis
+ * - [MetadataReader] for reading audio file tags
+ * - [BeatDetector] for audio analysis
+ *
+ * Note: [BpmAnalyzer] is provided by the app module to enable database caching
  *
  * @see AudioEngine
  * @see BpmAnalyzer
@@ -35,14 +37,16 @@ object AudioModule {
      * real-time tempo adjustment for cadence synchronization.
      *
      * @param context Application context for ExoPlayer initialization.
+     * @param bpmAnalyzer Detects track BPM during loading.
      * @return The audio engine instance.
      */
     @Provides
     @Singleton
     fun provideAudioEngine(
-        @ApplicationContext context: Context
+        @ApplicationContext context: Context,
+        bpmAnalyzer: BpmAnalyzer
     ): AudioEngine {
-        return AudioEngineImpl(context)
+        return AudioEngineImpl(context, bpmAnalyzer)
     }
 
     /**
@@ -71,23 +75,5 @@ object AudioModule {
         @ApplicationContext context: Context
     ): BeatDetector {
         return BeatDetector(context)
-    }
-
-    /**
-     * Provides the [BpmAnalyzer] implementation for BPM detection.
-     *
-     * Uses metadata reading with audio analysis fallback.
-     *
-     * @param metadataReader For reading BPM from file tags.
-     * @param beatDetector For detecting beats via audio analysis.
-     * @return The BPM analyzer instance.
-     */
-    @Provides
-    @Singleton
-    fun provideBpmAnalyzer(
-        metadataReader: MetadataReader,
-        beatDetector: BeatDetector
-    ): BpmAnalyzer {
-        return BpmAnalyzerImpl(metadataReader, beatDetector)
     }
 }
