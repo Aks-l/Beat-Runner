@@ -34,9 +34,19 @@ dependencies {
     // ExoPlayer
     implementation(libs.exoplayer)
     
+    // Audio Analysis - BPM Detection
+    implementation(libs.jaudiotagger)
+    
     // Coroutines
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
     
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.coroutines.test)
+    
+    // Instrumentation tests
+    androidTestImplementation(libs.androidx.test.ext)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.coroutines.test)
 }
