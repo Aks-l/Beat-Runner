@@ -1,10 +1,10 @@
 # BPM Run - Implementation Checklist
 
-**Project Status**: Core Features In Progress (~50% overall) | Running in Android Studio ✅
+**Project Status**: Core Features In Progress (~55% overall) | Running in Android Studio ✅
 
 Use this checklist to track implementation progress. Items marked ✅ are complete.
 
-**Last Updated**: November 29, 2025
+**Last Updated**: November 30, 2025
 
 ---
 
@@ -77,8 +77,8 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 ## Phase 2: Core Functionality - IN PROGRESS (~70% complete)
 
 ### ✅ Audio Engine (core:audio) - IMPLEMENTED
-**Status**: Fully implemented with ExoPlayer
-**Files**: `AudioEngine.kt`, `AudioEngineImpl.kt`
+**Status**: Fully implemented with ExoPlayer + BPM Detection
+**Files**: `AudioEngine.kt`, `AudioEngineImpl.kt`, `bpm/BpmAnalyzer.kt`, `bpm/BeatDetector.kt`
 
 - ✅ Create `AudioEngine` interface
 - ✅ Create `PlaybackState` sealed interface
@@ -91,7 +91,15 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
   - ✅ Implement `seekTo()` and `getCurrentPosition()`
   - ✅ Add playback state listeners
   - ✅ Implement `release()` for cleanup
-- ⚠️ BPM detection not implemented (returns null)
+- ✅ BPM Detection implemented
+  - ✅ `MetadataReader` - reads BPM from ID3/MP4 tags (JAudioTagger)
+  - ✅ `BeatDetector` - energy-based audio analysis (MediaCodec)
+  - ✅ `BpmAnalyzer` - metadata-first with audio analysis fallback
+  - ✅ `BpmCache` interface for database caching
+  - ✅ `RoomBpmCache` - Room database implementation
+  - ✅ Variable tempo detection (change-point detection)
+  - ✅ `BpmSegmentEntity` and `BpmSegmentDao` for segments
+- ✅ Instrumentation tests for BPM detection
 - ⚠️ Pitch correction TODO in `setTempo()`
 - ⚠️ Audio focus handling not implemented
 - ❌ Test audio quality at various speeds
@@ -133,7 +141,7 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 ---
 
 ### ✅ BPM Synchronization Algorithm - IMPLEMENTED
-**Status**: Implemented in RunningViewModel (80% complete)
+**Status**: Implemented in RunningViewModel (95% complete)
 **Location**: `RunningViewModel.kt`
 
 - ✅ Tempo sync algorithm implemented
@@ -144,6 +152,7 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
   - ✅ Exponential smoothing (alpha = 0.15)
   - ✅ 100ms update interval
 - ✅ User toggle for tempo match on/off
+- ✅ Uses actual detected track BPM (not hardcoded 120)
 - ⚠️ Should be extracted to `TempoSyncManager` class
 - ⚠️ Min/max tempo hardcoded - should be user configurable
 - ❌ Fine-tune responsiveness vs stability
