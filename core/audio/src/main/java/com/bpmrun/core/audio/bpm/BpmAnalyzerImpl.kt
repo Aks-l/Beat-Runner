@@ -10,18 +10,28 @@ import javax.inject.Inject
  * Production implementation of [BpmAnalyzer].
  *
  * Analysis strategy:
- * 1. Try to read BPM from audio file metadata
- * 2. Fallback: Perform audio analysis using energy-based beat detection
+ * 1. Check cache
+ * 2. Try to read BPM from audio file metadata
+ * 3. Fallback: Perform audio analysis using energy-based beat detection
+ * 4. Cache the result for future use
  * 
- * @property metadataReader For reading BPM from audio file tags (JAudioTagger).
- * @property beatDetector For detecting beats via audio analysis (MediaCodec).
+ * @property metadataReader For reading BPM from audio file tags (JAudioTagger)
+ * @property beatDetector For detecting beats via audio analysis (MediaCodec)
+ * @property cache Cache for storing/retrieving BPM data
  */
 class BpmAnalyzerImpl @Inject constructor(
     private val metadataReader: MetadataReader,
-    private val beatDetector: BeatDetector
+    private val beatDetector: BeatDetector,
+    private val cache: BpmCache? = null
 ) : BpmAnalyzer {
 
     override suspend fun analyze(uri: Uri): Result<BpmData> = withContext(Dispatchers.IO) {
+        val trackId = uri.toString()
+        
+        cache?.get(trackId)?.let { cached ->
+            return@withContext Result.Success(cached)
+        }
+        
         try {
             val metadata = metadataReader.readMetadata(uri)
             val metadataBpm = metadata?.bpm
@@ -29,14 +39,14 @@ class BpmAnalyzerImpl @Inject constructor(
             
             // Check metadata
             if (metadataBpm != null && durationMs > 0) {
-                return@withContext Result.Success(
-                    BpmData(
-                        segments = listOf(BpmSegment(0, durationMs, metadataBpm)),
-                        dominantBpm = metadataBpm,
-                        source = BpmSource.METADATA,
-                        confidence = 1.0f
-                    )
+                val bpmData = BpmData(
+                    segments = listOf(BpmSegment(0, durationMs, metadataBpm)),
+                    dominantBpm = metadataBpm,
+                    source = BpmSource.METADATA,
+                    confidence = 1.0f
                 )
+                cache?.put(trackId, bpmData)
+                return@withContext Result.Success(bpmData)
             }
 
             // Not found -> Analyze audio
@@ -65,14 +75,15 @@ class BpmAnalyzerImpl @Inject constructor(
             val dominantBpm = findDominantBpm(segments)
             val confidence = beatDetector.calculateConfidence(beatTimestamps)
 
-            Result.Success(
-                BpmData(
-                    segments = segments,
-                    dominantBpm = dominantBpm,
-                    source = BpmSource.ANALYZED,
-                    confidence = confidence
-                )
+            val bpmData = BpmData(
+                segments = segments,
+                dominantBpm = dominantBpm,
+                source = BpmSource.ANALYZED,
+                confidence = confidence
             )
+            cache?.put(trackId, bpmData)
+            
+            Result.Success(bpmData)
         } catch (e: Exception) {
             Result.Error(e)
         }

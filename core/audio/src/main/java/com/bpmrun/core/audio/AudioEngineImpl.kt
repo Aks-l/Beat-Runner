@@ -8,6 +8,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.bpmrun.core.audio.bpm.BpmAnalyzer
 import com.bpmrun.core.common.result.Result
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class AudioEngineImpl @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val bpmAnalyzer: BpmAnalyzer
 ) : AudioEngine {
     
     private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
@@ -118,6 +120,13 @@ class AudioEngineImpl @Inject constructor(
             // Extract metadata
             val metadata = extractMetadata(uri)
             
+            // Analyze BPM
+            val bpmResult = bpmAnalyzer.analyze(uri)
+            val detectedBpm = when (bpmResult) {
+                is Result.Success -> bpmResult.data.dominantBpm
+                else -> null
+            }
+            
             val track = Track(
                 id = uri.toString(),
                 uri = uri,
@@ -125,7 +134,7 @@ class AudioEngineImpl @Inject constructor(
                 artist = metadata.artist,
                 albumArt = metadata.albumArt,
                 duration = metadata.duration,
-                bpm = metadata.bpm
+                bpm = detectedBpm
             )
             
             // Load into ExoPlayer
@@ -194,8 +203,8 @@ class AudioEngineImpl @Inject constructor(
     /**
      * Extracts audio metadata from a media file URI.
      *
-     * Uses [MediaMetadataRetriever] to read title, artist, duration, and album art.
-     * BPM detection is not yet implemented.
+     * Uses [MediaMetadataRetriever] to read title, artist, and duration
+     * BPM is handled separately by [BpmAnalyzer] in [loadTrack]
      *
      * @param uri The URI of the audio file to analyze.
      * @return [TrackMetadata] containing extracted information.
@@ -212,14 +221,10 @@ class AudioEngineImpl @Inject constructor(
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull() ?: 0L
             
-            // Try to get album art URI (if available in media store)
-            val albumArt: Uri? = null // This would require MediaStore queries for local files
+            // Album art would require MediaStore queries for local files TODO: implement
+            val albumArt: Uri? = null
             
-            // BPM extraction would require audio analysis library
-            // TODO: Implement BPM extraction
-            val bpm: Int? = null
-            
-            TrackMetadata(title, artist, albumArt, duration, bpm)
+            TrackMetadata(title, artist, albumArt, duration)
         } finally {
             retriever.release()
         }
@@ -244,13 +249,11 @@ class AudioEngineImpl @Inject constructor(
      * @property artist Artist name or "Unknown Artist".
      * @property albumArt URI to album artwork, if available.
      * @property duration Track duration in milliseconds.
-     * @property bpm Detected beats per minute, or null if not analyzed.
      */
     private data class TrackMetadata(
         val title: String,
         val artist: String,
         val albumArt: Uri?,
-        val duration: Long,
-        val bpm: Int?
+        val duration: Long
     )
 }

@@ -7,11 +7,12 @@ import com.bpmrun.core.common.result.Result
  * Interface for analyzing audio files to detect BPM (beats per minute).
  *
  * Implementations should:
- * 1. First attempt to read BPM from metadata tags
- * 2. Fallback: perform audio analysis to detect beats
- * 3. Identify segments with different BPM if variable tempo
+ * 1. Check cache
+ * 2. If not cached, read BPM from metadata tags
+ * 3. If no metadata, perform audio analysis to detect beats
+ * 4. Cache results for future use
  *
- * @see BpmAnalyzerImpl for the production implementation using TarsosDSP.
+ * @see BpmAnalyzerImpl for the production implementation.
  */
 interface BpmAnalyzer {
 
@@ -19,9 +20,10 @@ interface BpmAnalyzer {
      * Analyzes an audio file to detect BPM information.
      *
      * The analysis process:
-     * 1. Attempts to read BPM from metadata tags
-     * 2. Fallback: analyzes audio and detects beats
-     * 3. Identifies segments with different BPM if variable tempo
+     * 1. Checks cache
+     * 2. Attempts to read BPM from metadata tags
+     * 3. Falls back to audio analysis if needed
+     * 4. Caches result if [BpmCache] is configured
      *
      * @param uri Content URI of the audio file to analyze.
      * @return [Result.Success] with [BpmData] containing detected BPM info,
@@ -36,6 +38,27 @@ interface BpmAnalyzer {
      * @return The BPM value from metadata, or null if not present.
      */
     suspend fun readBpmFromMetadata(uri: Uri): Int?
+}
+
+/**
+ * Cache interface for storing BPM analysis results.
+ */
+interface BpmCache {
+    /**
+     * Retrieves cached BPM data for a track.
+     *
+     * @param trackId Unique identifier
+     * @return Cached [BpmData] if available, null otherwise
+     */
+    suspend fun get(trackId: String): BpmData?
+
+    /**
+     * Stores BPM data for a track.
+     *
+     * @param trackId Unique identifier for the track.
+     * @param data The BPM analysis result to cache.
+     */
+    suspend fun put(trackId: String, data: BpmData)
 }
 
 /**
