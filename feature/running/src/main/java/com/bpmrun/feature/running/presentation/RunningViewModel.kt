@@ -366,12 +366,19 @@ class RunningViewModel @Inject constructor(
             
             when (result) {
                 is com.bpmrun.core.common.result.Result.Success -> {
-                    Log.d("RunningViewModel", "Successfully loaded track: ${result.data.title}, BPM: ${result.data.bpm}")
+                    val trackBpm = result.data.bpm
+                    Log.d("RunningViewModel", "Successfully loaded track: ${result.data.title}")
+                    Log.d("RunningViewModel", "  Track BPM: ${trackBpm ?: "not detected"}")
+                    Log.d("RunningViewModel", "  Duration: ${result.data.duration}ms")
+                    
                     _state.update { it.copy(
                         currentTrack = result.data.title,
-                        // TODO: Implement BPM detection in AudioEngineImpl
-                        trackBpm = result.data.bpm ?: 120 // Default to 120 BPM if unknown
+                        trackBpm = trackBpm ?: 120 // Default to 120 BPM if unknown
                     )}
+                    
+                    if (trackBpm == null) {
+                        Log.w("RunningViewModel", "BPM not detected, using default 120 BPM for tempo sync")
+                    }
                     
                     // Start playing the track if running
                     if (_state.value.isRunning) {

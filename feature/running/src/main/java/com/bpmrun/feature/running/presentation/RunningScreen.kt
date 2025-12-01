@@ -99,6 +99,15 @@ fun RunningContent(
                         style = MaterialTheme.typography.titleMedium
                     )
                     
+                    // Track BPM display
+                    if (state.trackBpm != null && state.trackBpm > 0) {
+                        Text(
+                            text = "Track BPM: ${state.trackBpm}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    
                     // Tempo match toggle
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
