@@ -1,6 +1,7 @@
 package com.bpmrun.core.audio.bpm
 
 import android.net.Uri
+import android.util.Log
 import com.bpmrun.core.common.result.Result
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,10 +28,13 @@ class BpmAnalyzerImpl @Inject constructor(
 
     override suspend fun analyze(uri: Uri): Result<BpmData> = withContext(Dispatchers.IO) {
         val trackId = uri.toString()
+        Log.d(TAG, "Analyzing BPM for: $trackId")
         
         cache?.get(trackId)?.let { cached ->
+            Log.d(TAG, "Cache HIT - returning cached BPM: ${cached.dominantBpm} (source: ${cached.source})")
             return@withContext Result.Success(cached)
         }
+        Log.d(TAG, "Cache MISS - proceeding with analysis")
         
         try {
             val metadata = metadataReader.readMetadata(uri)
@@ -39,6 +43,12 @@ class BpmAnalyzerImpl @Inject constructor(
             
             // Check metadata
             if (metadataBpm != null && durationMs > 0) {
+                Log.i(TAG, "═══════════════════════════════════════════")
+                Log.i(TAG, "BPM FOUND IN METADATA")
+                Log.i(TAG, "  BPM: $metadataBpm")
+                Log.i(TAG, "  Duration: ${durationMs}ms")
+                Log.i(TAG, "  Source: METADATA (ID3/MP4 tag)")
+                Log.i(TAG, "═══════════════════════════════════════════")
                 val bpmData = BpmData(
                     segments = listOf(BpmSegment(0, durationMs, metadataBpm)),
                     dominantBpm = metadataBpm,
@@ -50,23 +60,33 @@ class BpmAnalyzerImpl @Inject constructor(
             }
 
             // Not found -> Analyze audio
+            Log.d(TAG, "No metadata BPM found, falling back to audio analysis")
             if (durationMs <= 0) {
+                Log.e(TAG, "Cannot analyze: track duration is $durationMs")
                 return@withContext Result.Error(
                     IllegalStateException("Could not determine track duration")
                 )
             }
 
+            Log.d(TAG, "Starting beat detection for ${durationMs}ms track...")
             val beatTimestamps = beatDetector.detectBeats(uri, durationMs)
+            Log.d(TAG, "Beat detection complete - found ${beatTimestamps.size} beats")
             
             if (beatTimestamps.size < MIN_BEATS_FOR_ANALYSIS) {
+                Log.w(TAG, "Not enough beats: ${beatTimestamps.size} < $MIN_BEATS_FOR_ANALYSIS")
                 return@withContext Result.Error(
                     IllegalStateException("Not enough beats detected for BPM analysis")
                 )
             }
 
             val segments = beatDetector.calculateSegments(beatTimestamps, durationMs)
+            Log.d(TAG, "Segments calculated: ${segments.size} segment(s)")
+            segments.forEachIndexed { i, seg ->
+                Log.d(TAG, "  Segment $i: ${seg.startMs}-${seg.endMs}ms (${seg.durationMs}ms) = ${seg.bpm} BPM")
+            }
             
             if (segments.isEmpty()) {
+                Log.e(TAG, "No segments could be calculated from beats")
                 return@withContext Result.Error(
                     IllegalStateException("Could not determine BPM from audio")
                 )
@@ -74,6 +94,16 @@ class BpmAnalyzerImpl @Inject constructor(
 
             val dominantBpm = findDominantBpm(segments)
             val confidence = beatDetector.calculateConfidence(beatTimestamps)
+            val hasVariableBpm = segments.size > 1 && segments.any { kotlin.math.abs(it.bpm - dominantBpm) > 5 }
+            
+            Log.i(TAG, "═══════════════════════════════════════════")
+            Log.i(TAG, "BPM ANALYSIS COMPLETE")
+            Log.i(TAG, "  Dominant BPM: $dominantBpm")
+            Log.i(TAG, "  Confidence: ${(confidence * 100).toInt()}%")
+            Log.i(TAG, "  Variable BPM: $hasVariableBpm")
+            Log.i(TAG, "  Segments: ${segments.size}")
+            Log.i(TAG, "  Source: ANALYZED (audio analysis)")
+            Log.i(TAG, "═══════════════════════════════════════════")
 
             val bpmData = BpmData(
                 segments = segments,
@@ -81,10 +111,18 @@ class BpmAnalyzerImpl @Inject constructor(
                 source = BpmSource.ANALYZED,
                 confidence = confidence
             )
-            cache?.put(trackId, bpmData)
+            
+            // Cache result (non-fatal if fails)
+            try {
+                cache?.put(trackId, bpmData)
+                Log.d(TAG, "BPM cached for future use")
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to cache BPM (non-fatal): ${e.message}")
+            }
             
             Result.Success(bpmData)
         } catch (e: Exception) {
+            Log.e(TAG, "BPM analysis failed", e)
             Result.Error(e)
         }
     }
@@ -121,6 +159,7 @@ class BpmAnalyzerImpl @Inject constructor(
     }
 
     companion object {
+        private const val TAG = "BpmAnalyzer"
         private const val MIN_BEATS_FOR_ANALYSIS = 4
     }
 }

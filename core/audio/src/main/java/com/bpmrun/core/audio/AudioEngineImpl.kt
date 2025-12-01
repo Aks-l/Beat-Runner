@@ -3,6 +3,7 @@ package com.bpmrun.core.audio
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -115,18 +116,32 @@ class AudioEngineImpl @Inject constructor(
     
     override suspend fun loadTrack(uri: Uri): Result<Track> = withContext(Dispatchers.IO) {
         try {
+            Log.d(TAG, "loadTrack() called for: $uri")
             _playbackState.value = PlaybackState.Loading
             
             // Extract metadata
             val metadata = extractMetadata(uri)
+            Log.d(TAG, "Metadata: title='${metadata.title}', artist='${metadata.artist}', duration=${metadata.duration}ms")
             
             // Analyze BPM
+            Log.d(TAG, "Starting BPM analysis...")
             val bpmResult = bpmAnalyzer.analyze(uri)
             val detectedBpm = when (bpmResult) {
-                is Result.Success -> bpmResult.data.dominantBpm
-                else -> null
+                is Result.Success -> {
+                    Log.d(TAG, "BPM analysis SUCCESS: ${bpmResult.data.dominantBpm} BPM (source: ${bpmResult.data.source})")
+                    bpmResult.data.dominantBpm
+                }
+                is Result.Error -> {
+                    Log.w(TAG, "BPM analysis FAILED: ${bpmResult.exception.message}")
+                    null
+                }
+                else -> {
+                    Log.w(TAG, "BPM analysis returned unexpected result")
+                    null
+                }
             }
             
+            Log.d(TAG, "Creating Track with BPM: $detectedBpm")
             val track = Track(
                 id = uri.toString(),
                 uri = uri,
@@ -157,7 +172,11 @@ class AudioEngineImpl @Inject constructor(
     }
     
     override fun setTempo(multiplier: Float) {
-        currentTempo = multiplier.coerceIn(0.5f, 2.0f)
+        val newTempo = multiplier.coerceIn(0.5f, 2.0f)
+        if (newTempo != currentTempo) {
+            Log.d(TAG, "setTempo: ${currentTempo}x -> ${newTempo}x")
+        }
+        currentTempo = newTempo
         // TODO: Handle pitch correction, smooth transitions and find current tempo
         player?.playbackParameters = PlaybackParameters(currentTempo)
         
@@ -256,4 +275,8 @@ class AudioEngineImpl @Inject constructor(
         val albumArt: Uri?,
         val duration: Long
     )
+    
+    companion object {
+        private const val TAG = "AudioEngine"
+    }
 }

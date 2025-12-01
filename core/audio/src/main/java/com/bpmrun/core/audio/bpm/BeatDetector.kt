@@ -6,6 +6,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,11 +46,24 @@ class BeatDetector @Inject constructor(
      */
     suspend fun detectBeats(uri: Uri, durationMs: Long): List<Long> = withContext(Dispatchers.IO) {
         try {
+            Log.d(TAG, "detectBeats() starting for ${durationMs}ms track")
             val samples = decodeAudioToSamples(uri, durationMs)
-            if (samples.isEmpty()) return@withContext emptyList()
+            Log.d(TAG, "Decoded ${samples.size} samples (${samples.size / ANALYSIS_SAMPLE_RATE}s at ${ANALYSIS_SAMPLE_RATE}Hz)")
+            if (samples.isEmpty()) {
+                Log.w(TAG, "No samples decoded - returning empty")
+                return@withContext emptyList()
+            }
             
-            detectBeatsFromSamples(samples, ANALYSIS_SAMPLE_RATE)
+            val beats = detectBeatsFromSamples(samples, ANALYSIS_SAMPLE_RATE)
+            Log.d(TAG, "Detected ${beats.size} beats")
+            if (beats.size >= 2) {
+                val avgInterval = beats.zipWithNext { a, b -> b - a }.average()
+                val estimatedBpm = (60_000.0 / avgInterval).toInt()
+                Log.d(TAG, "Average interval: ${avgInterval.toInt()}ms -> ~$estimatedBpm BPM")
+            }
+            beats
         } catch (e: Exception) {
+            Log.e(TAG, "detectBeats() failed", e)
             emptyList()
         }
     }
@@ -62,16 +76,23 @@ class BeatDetector @Inject constructor(
      */
     private fun decodeAudioToSamples(uri: Uri, durationMs: Long): FloatArray {
         val extractor = MediaExtractor()
+        Log.d(TAG, "decodeAudioToSamples() starting...")
         
         try {
             context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
                 extractor.setDataSource(pfd.fileDescriptor)
-            } ?: return floatArrayOf()
+            } ?: run {
+                Log.e(TAG, "Failed to open file descriptor")
+                return floatArrayOf()
+            }
             
             // Find audio track
             val audioTrackIndex = (0 until extractor.trackCount).firstOrNull { i ->
                 extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-            } ?: return floatArrayOf()
+            } ?: run {
+                Log.e(TAG, "No audio track found")
+                return floatArrayOf()
+            }
             
             extractor.selectTrack(audioTrackIndex)
             val format = extractor.getTrackFormat(audioTrackIndex)
@@ -79,21 +100,33 @@ class BeatDetector @Inject constructor(
             val mime = format.getString(MediaFormat.KEY_MIME) ?: return floatArrayOf()
             val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            Log.d(TAG, "Audio format: $mime, ${sampleRate}Hz, $channels channels")
             
             // Limit analysis duration for performance
             val analysisMs = minOf(durationMs, MAX_ANALYSIS_DURATION_MS)
             val expectedSamples = (analysisMs * sampleRate / 1000).toInt()
+            Log.d(TAG, "Will analyze ${analysisMs}ms, expecting ~$expectedSamples samples")
             
             val codec = MediaCodec.createDecoderByType(mime)
             codec.configure(format, null, null, 0)
             codec.start()
+            Log.d(TAG, "MediaCodec started")
             
             val samples = mutableListOf<Float>()
             val bufferInfo = MediaCodec.BufferInfo()
             var inputDone = false
             var outputDone = false
+            var lastProgressLog = 0
+            var noOutputCount = 0
+            val maxNoOutputIterations = 100  // Timeout after ~1 second of no output
             
             while (!outputDone && samples.size < expectedSamples) {
+                // Log progress every 25%
+                val progress = (samples.size * 100) / expectedSamples
+                if (progress >= lastProgressLog + 25) {
+                    Log.d(TAG, "Decoding progress: $progress% (${samples.size}/$expectedSamples samples)")
+                    lastProgressLog = progress
+                }
                 // Feed input
                 if (!inputDone) {
                     val inputIndex = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
@@ -102,16 +135,22 @@ class BeatDetector @Inject constructor(
                         val sampleSize = extractor.readSampleData(inputBuffer, 0)
                         
                         if (sampleSize < 0) {
+                            // End of file reached
                             codec.queueInputBuffer(inputIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputDone = true
+                            Log.d(TAG, "Input done: end of file")
                         } else {
                             val presentationTimeUs = extractor.sampleTime
-                            codec.queueInputBuffer(inputIndex, 0, sampleSize, presentationTimeUs, 0)
-                            extractor.advance()
                             
                             // If past analysis duration, signal end of stream
                             if (presentationTimeUs > analysisMs * 1000) {
+                                // Queue the buffer as EOS to properly signal codec
+                                codec.queueInputBuffer(inputIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                                 inputDone = true
+                                Log.d(TAG, "Input done: reached analysis limit (${presentationTimeUs / 1000}ms)")
+                            } else {
+                                codec.queueInputBuffer(inputIndex, 0, sampleSize, presentationTimeUs, 0)
+                                extractor.advance()
                             }
                         }
                     }
@@ -120,8 +159,10 @@ class BeatDetector @Inject constructor(
                 // Get output
                 val outputIndex = codec.dequeueOutputBuffer(bufferInfo, CODEC_TIMEOUT_US)
                 if (outputIndex >= 0) {
+                    noOutputCount = 0  // Reset timeout counter
                     if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
                         outputDone = true
+                        Log.d(TAG, "Output done: received EOS flag")
                     }
                     
                     val outputBuffer = codec.getOutputBuffer(outputIndex)
@@ -145,19 +186,31 @@ class BeatDetector @Inject constructor(
                         }
                     }
                     codec.releaseOutputBuffer(outputIndex, false)
+                } else if (inputDone) {
+                    // If input is done but no output, increment timeout counter
+                    noOutputCount++
+                    if (noOutputCount >= maxNoOutputIterations) {
+                        Log.w(TAG, "Timeout waiting for output, breaking with ${samples.size} samples")
+                        break
+                    }
                 }
             }
             
             codec.stop()
             codec.release()
+            Log.d(TAG, "Decoding complete: ${samples.size} samples")
             
             // Resample if needed
             return if (sampleRate != ANALYSIS_SAMPLE_RATE) {
+                Log.d(TAG, "Resampling from ${sampleRate}Hz to ${ANALYSIS_SAMPLE_RATE}Hz")
                 resample(samples.toFloatArray(), sampleRate, ANALYSIS_SAMPLE_RATE)
             } else {
                 samples.toFloatArray()
             }
             
+        } catch (e: Exception) {
+            Log.e(TAG, "decodeAudioToSamples() failed", e)
+            return floatArrayOf()
         } finally {
             extractor.release()
         }
@@ -449,7 +502,7 @@ class BeatDetector @Inject constructor(
         // Decoding parameters
         private const val CODEC_TIMEOUT_US = 10_000L
         private const val ANALYSIS_SAMPLE_RATE = 22050  // Hz for analysis
-        private const val MAX_ANALYSIS_DURATION_MS = 90_000L  // Analyze first 90 seconds
+        private const val MAX_ANALYSIS_DURATION_MS = 30_000L  // Analyze first 30 seconds (was 90s)
         
         // Beat detection parameters
         private const val BASS_CUTOFF_HZ = 200  // Low-pass filter cutoff
@@ -467,5 +520,7 @@ class BeatDetector @Inject constructor(
         
         private val VALID_BPM_RANGE = 60..200  // Running cadence range
         private val VALID_INTERVAL_RANGE = 300L..1000L  // 60-200 BPM range in ms
+        
+        private const val TAG = "BeatDetector"
     }
 }
