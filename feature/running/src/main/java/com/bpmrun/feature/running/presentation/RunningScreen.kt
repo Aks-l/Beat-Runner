@@ -57,6 +57,23 @@ fun RunningContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
+        // Error message display
+        state.errorMessage?.let { error ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        }
+        
         // Music info
         if (state.currentTrack != null) {
             Card(
@@ -194,7 +211,7 @@ fun RunningContent(
             )
             StatCard(
                 label = "Calories",
-                value = "${state.caloriesBurned}",
+                value = "${state.caloriesBurned} kcal",
                 modifier = Modifier.weight(1f)
             )
         }

@@ -1,11 +1,14 @@
 package com.bpmrun.core.sensors.location
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import androidx.core.content.ContextCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -38,7 +41,30 @@ class LocationTrackerImpl @Inject constructor(
     private var isTracking = false // Track if we're actively tracking
     private var hasStarted = false // Track if we've ever started (to prevent reset on resume)
     
+    /**
+     * Check if location permissions are granted
+     */
+    private fun hasLocationPermission(): Boolean {
+        val fineLocation = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        
+        val coarseLocation = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        
+        return fineLocation || coarseLocation
+    }
+    
     override fun isAvailable(): Boolean {
+        // First check permissions
+        if (!hasLocationPermission()) {
+            Timber.w("Location permissions not granted")
+            return false
+        }
+        
         return try {
             val locationManager = context.getSystemService(Context.LOCATION_SERVICE) 
                 as android.location.LocationManager
@@ -51,6 +77,11 @@ class LocationTrackerImpl @Inject constructor(
     }
     
     override fun startTracking() {
+        if (!hasLocationPermission()) {
+            Timber.e("Cannot start tracking: Location permissions not granted")
+            return
+        }
+        
         if (!isAvailable()) {
             Timber.w("Location services not available")
             return
@@ -91,9 +122,15 @@ class LocationTrackerImpl @Inject constructor(
         Timber.d("Reset location tracking completely")
     }
     
-    @SuppressLint("MissingPermission")
     override fun getLocationFlow(): Flow<LocationData> = callbackFlow {
-        Timber.d("getLocationFlow() - Flow collected, checking availability...")
+        Timber.d("getLocationFlow() - Flow collected, checking permissions and availability...")
+        
+        if (!hasLocationPermission()) {
+            val error = SecurityException("Location permissions not granted")
+            Timber.e(error, "Cannot get location flow: Missing permissions")
+            close(error)
+            return@callbackFlow
+        }
         
         if (!isAvailable()) {
             Timber.w("Location services not available")
@@ -105,7 +142,10 @@ class LocationTrackerImpl @Inject constructor(
         
         // Get last known location first (for immediate feedback)
         try {
-            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+            // Permission already checked above - safe to suppress
+            @Suppress("MissingPermission")
+            val lastLocationTask = fusedLocationClient.lastLocation
+            lastLocationTask.addOnSuccessListener { location ->
                 location?.let {
                     Timber.d("Got last known location: lat=${it.latitude}, lng=${it.longitude}")
                 }
@@ -171,11 +211,14 @@ class LocationTrackerImpl @Inject constructor(
         
         try {
             // Try FusedLocationProviderClient first (works on real devices)
-            fusedLocationClient.requestLocationUpdates(
+            // Permission already checked above - safe to suppress
+            @Suppress("MissingPermission")
+            val updateTask = fusedLocationClient.requestLocationUpdates(
                 locationRequest,
                 callback,
                 Looper.getMainLooper()
             )
+            updateTask
             Timber.d("Location updates requested via FusedLocationProviderClient")
             
             // EMULATOR WORKAROUND: Also use LocationManager for emulator compatibility
@@ -197,7 +240,6 @@ class LocationTrackerImpl @Inject constructor(
         }
     }
     
-    @SuppressLint("MissingPermission")
     private suspend fun kotlinx.coroutines.channels.ProducerScope<LocationData>.setupLocationManagerFallback() {
         // Fallback using LocationManager (primarily for emulator)
         // Real devices will get updates from FusedLocationProviderClient callback
@@ -242,6 +284,8 @@ class LocationTrackerImpl @Inject constructor(
         }
         
         try {
+            // Permission already checked before calling this function - safe to suppress
+            @Suppress("MissingPermission")
             locationManager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER,
                 1000L, // Min time between updates: 1 second

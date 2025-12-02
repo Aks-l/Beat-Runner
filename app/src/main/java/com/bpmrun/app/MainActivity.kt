@@ -1,9 +1,13 @@
 package com.bpmrun.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,6 +26,36 @@ class MainActivity : ComponentActivity() {
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
+        val allGranted = permissions.values.all { it }
+        
+        if (allGranted) {
+            android.util.Log.d("MainActivity", "All permissions granted")
+            Toast.makeText(this, "All permissions granted", Toast.LENGTH_SHORT).show()
+        } else {
+            val deniedPermissions = permissions.entries.filter { !it.value }.map { it.key }
+            android.util.Log.w("MainActivity", "Permissions denied: $deniedPermissions")
+            
+            // Check if location permissions were denied
+            val locationDenied = deniedPermissions.any { 
+                it == Manifest.permission.ACCESS_FINE_LOCATION || 
+                it == Manifest.permission.ACCESS_COARSE_LOCATION 
+            }
+            
+            if (locationDenied) {
+                Toast.makeText(
+                    this, 
+                    "Location permission is required for tracking your runs. Please enable it in Settings.", 
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                Toast.makeText(
+                    this, 
+                    "Some permissions were denied. App functionality may be limited.", 
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        
         permissions.entries.forEach {
             android.util.Log.d("MainActivity", "${it.key} = ${it.value}")
         }

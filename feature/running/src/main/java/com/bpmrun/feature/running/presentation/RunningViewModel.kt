@@ -10,6 +10,7 @@ import com.bpmrun.feature.running.domain.model.SessionSummary
 import com.bpmrun.feature.running.domain.usecase.StartRunUseCase
 import com.bpmrun.feature.running.domain.usecase.StopRunUseCase
 import com.bpmrun.feature.running.service.RunningService
+import com.bpmrun.core.common.util.calculateCalories
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -79,8 +80,31 @@ class RunningViewModel @Inject constructor(
         Log.d("RunningViewModel", "observeLocation() - Setting up location flow collection")
         
         locationTracker.getLocationFlow()
+            .catch { exception ->
+                Log.e("RunningViewModel", "Location flow error: ${exception.message}", exception)
+                
+                when (exception) {
+                    is SecurityException -> {
+                        Log.e("RunningViewModel", "Location permission not granted")
+                        _state.update { it.copy(
+                            errorMessage = "Location permission required. Please enable in Settings."
+                        )}
+                    }
+                    else -> {
+                        Log.e("RunningViewModel", "Location tracking error: ${exception.message}")
+                        _state.update { it.copy(
+                            errorMessage = "Location tracking unavailable"
+                        )}
+                    }
+                }
+            }
             .onEach { locationData ->
                 Log.d("RunningViewModel", "Location flow onEach - Received location data")
+                
+                // Clear any previous error
+                if (_state.value.errorMessage != null) {
+                    _state.update { it.copy(errorMessage = null) }
+                }
                 
                 // Get the LocationTrackerImpl instance to access distance/pace methods
                 val tracker = locationTracker as? com.bpmrun.core.sensors.location.LocationTrackerImpl
@@ -187,8 +211,18 @@ class RunningViewModel @Inject constructor(
                     
                     Log.d("RunningViewModel", "Timer update - elapsed: ${elapsedMillis / 1000} seconds, isRunning: ${currentState.isRunning}, isPaused: ${currentState.isPaused}")
                     
+                    // Calculate calories using MET formula (default weight: 70kg)
+                    val calories = calculateCalories(
+                        pace = currentState.pace,
+                        durationMillis = elapsedMillis,
+                        weightKg = 70.0
+                    )
+                    
                     // Store duration in MILLISECONDS (toDurationString expects milliseconds)
-                    _state.update { it.copy(duration = elapsedMillis) }
+                    _state.update { it.copy(
+                        duration = elapsedMillis,
+                        caloriesBurned = calories
+                    ) }
                 }
             }
         }
@@ -444,5 +478,6 @@ data class RunningScreenState(
     val isPlaying: Boolean = false, // Whether music is currently playing
     val latitude: Double? = null, // Current latitude
     val longitude: Double? = null, // Current longitude
-    val locationAccuracy: Float? = null // Location accuracy in meters
+    val locationAccuracy: Float? = null, // Location accuracy in meters
+    val errorMessage: String? = null // Error message to display to user
 )
