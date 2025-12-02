@@ -40,6 +40,13 @@ class LocationTrackerImpl @Inject constructor(
     private var lastLocation: Location? = null
     private var isTracking = false // Track if we're actively tracking
     private var hasStarted = false // Track if we've ever started (to prevent reset on resume)
+    private var lastLocationUpdateTime = 0L // Track last GPS update for detecting when stopped
+    
+    // GPS drift filtering
+    companion object {
+        private const val MIN_DISTANCE_THRESHOLD = 3.0 // Minimum 3 meters to register movement (filters GPS drift)
+        private const val MAX_ACCURACY_THRESHOLD = 30.0 // Only accept locations with accuracy < 30m
+    }
     
     /**
      * Check if location permissions are granted
@@ -119,6 +126,7 @@ class LocationTrackerImpl @Inject constructor(
         totalDistance = 0.0
         lastLocation = null
         lastKnownLocation = null
+        lastLocationUpdateTime = 0L
         Timber.d("Reset location tracking completely")
     }
     
@@ -173,21 +181,32 @@ class LocationTrackerImpl @Inject constructor(
                     Timber.d("FusedLocationProvider - lat=${location.latitude}, lng=${location.longitude}, isTracking=$isTracking")
                     lastKnownLocation = location
                     
+                    // Track last update time for detecting when stopped
+                    lastLocationUpdateTime = System.currentTimeMillis()
+                    
                     // Only calculate distance if actively tracking
                     if (isTracking) {
+                        // Check accuracy first - reject poor quality locations
+                        val accuracy = if (location.hasAccuracy()) location.accuracy else Float.MAX_VALUE
+                        
+                        if (accuracy > MAX_ACCURACY_THRESHOLD) {
+                            Timber.d("FusedLocationProvider - Rejected: poor accuracy (${accuracy}m)")
+                            return@forEach // Skip this location
+                        }
+                        
                         lastLocation?.let { last ->
-                            val distance = last.distanceTo(location)
+                            val distance = last.distanceTo(location).toDouble()
                             
-                            // Filter GPS noise: ignore small movements with poor accuracy
-                            if (distance > 5.0 || location.accuracy < 20) {
-                                Timber.d("FusedLocationProvider - Distance: ${distance}m, accuracy: ${location.accuracy}m")
+                            // Only register movement if distance exceeds threshold
+                            if (distance >= MIN_DISTANCE_THRESHOLD) {
+                                Timber.d("FusedLocationProvider - Movement detected: ${distance}m (accuracy: ${accuracy}m)")
                                 totalDistance += distance
                                 lastLocation = location
                             } else {
-                                Timber.d("FusedLocationProvider - Ignored: distance too small (${distance}m) or poor accuracy (${location.accuracy}m)")
+                                Timber.d("FusedLocationProvider - GPS drift ignored: ${distance}m < ${MIN_DISTANCE_THRESHOLD}m threshold")
                             }
                         } ?: run {
-                            Timber.d("FusedLocationProvider - First tracking point")
+                            Timber.d("FusedLocationProvider - First tracking point (accuracy: ${accuracy}m)")
                             lastLocation = location
                         }
                     } else {
@@ -260,12 +279,29 @@ class LocationTrackerImpl @Inject constructor(
                     
                     // Only calculate distance if actively tracking
                     if (isTracking) {
-                        lastLocation?.let { last ->
-                            val distance = last.distanceTo(location)
-                            Timber.d("LocationManager - Distance: ${distance}m, Total: ${totalDistance}m")
-                            totalDistance += distance
+                        // Check accuracy first - reject poor quality locations
+                        val accuracy = if (location.hasAccuracy()) location.accuracy else Float.MAX_VALUE
+                        
+                        if (accuracy > MAX_ACCURACY_THRESHOLD) {
+                            Timber.d("LocationManager - Rejected: poor accuracy (${accuracy}m)")
+                            return // Skip this location
                         }
-                        lastLocation = location
+                        
+                        lastLocation?.let { last ->
+                            val distance = last.distanceTo(location).toDouble()
+                            
+                            // Only register movement if distance exceeds threshold
+                            if (distance >= MIN_DISTANCE_THRESHOLD) {
+                                Timber.d("LocationManager - Movement detected: ${distance}m (accuracy: ${accuracy}m)")
+                                totalDistance += distance
+                                lastLocation = location
+                            } else {
+                                Timber.d("LocationManager - GPS drift ignored: ${distance}m < ${MIN_DISTANCE_THRESHOLD}m threshold")
+                            }
+                        } ?: run {
+                            Timber.d("LocationManager - First tracking point (accuracy: ${accuracy}m)")
+                            lastLocation = location
+                        }
                     } else {
                         Timber.d("LocationManager - Not tracking, skipping distance calculation")
                     }
@@ -311,18 +347,22 @@ class LocationTrackerImpl @Inject constructor(
     fun getTotalDistance(): Double = totalDistance
     
     /**
-     * Get current pace in minutes per kilometer
-     * Returns null if no valid pace can be calculated
+     * Get average pace in minutes per kilometer for entire run
+     * Includes break time - if you walk 200m in 5 min then stop for 5 min,
+     * pace will be 10 min per 200m = 50 min/km average
+     * Returns 0.0 if not enough data
      */
-    fun getCurrentPace(durationMillis: Long): Double? {
+    fun getCurrentPace(durationMillis: Long): Double {
+        // Need minimum distance and time to calculate meaningful pace
         if (totalDistance < 10.0 || durationMillis < 1000) {
-            return null // Not enough data
+            return 0.0
         }
         
+        // Calculate average pace: total time / total distance
         val distanceKm = totalDistance / 1000.0
         val durationMinutes = durationMillis / 60000.0
         
-        return durationMinutes / distanceKm // min/km
+        return durationMinutes / distanceKm // min/km (average for entire run)
     }
     
     /**
