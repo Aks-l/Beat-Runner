@@ -1,8 +1,10 @@
 # BPM Run - Implementation Checklist
 
-**Project Status**: Skeleton Complete (~35% overall) | Running in Android Studio ✅
+**Project Status**: Core Features In Progress (~50% overall) | Running in Android Studio ✅
 
 Use this checklist to track implementation progress. Items marked ✅ are complete.
+
+**Last Updated**: November 29, 2025
 
 ---
 
@@ -28,8 +30,8 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 - ✅ Create `core:ui` module
 - ✅ Create `core:testing` module
 - ✅ Create `feature:running` module
-- ✅ Create `feature:music` module (stub)
-- ✅ Create `feature:history` module (stub)
+- ✅ Create `feature:music` module
+- ✅ Create `feature:history` module
 
 ### Dependency Injection ✅
 - ✅ Add Hilt dependencies (v2.50)
@@ -41,6 +43,8 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 - ✅ Create `AudioModule`
 - ✅ Create `AppModule`
 - ✅ Create `RunningModule`
+- ✅ Create `MusicModule`
+- ✅ Create `HistoryModule`
 
 ### Database ✅
 - ✅ Design database schema
@@ -65,44 +69,39 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 - ✅ Configure typography
 - ✅ Create reusable components (CadenceDisplay, StatCard)
 - ✅ Build RunningScreen UI
-- ✅ Set up navigation graph
+- ✅ Set up navigation graph with bottom nav
 - ✅ Create launcher icon (placeholder)
 
 ---
 
-## Phase 2: Core Functionality - IN PROGRESS (~30% complete)
+## Phase 2: Core Functionality - IN PROGRESS (~70% complete)
 
-### CRITICAL: Audio Engine (core:audio) - Priority 1
-**Status**: Interface only, no implementation (20% complete)
-**Library**: `androidx.media3:media3-exoplayer` (already in dependencies)
-**Effort**: Easy-Medium
+### ✅ Audio Engine (core:audio) - IMPLEMENTED
+**Status**: Fully implemented with ExoPlayer
+**Files**: `AudioEngine.kt`, `AudioEngineImpl.kt`
 
 - ✅ Create `AudioEngine` interface
 - ✅ Create `PlaybackState` sealed interface
 - ✅ Add Hilt module
-- ❌ Implement `AudioEngineImpl` with ExoPlayer
-  - [ ] Initialize ExoPlayer instance
-  - [ ] Implement `loadTrack()` - create MediaItem
-  - [ ] Implement `setTempo()` - use PlaybackParameters
-  - [ ] Implement `play()` - start playback
-  - [ ] Implement `pause()` - pause playback
-  - [ ] Implement `stop()` - release resources
-  - [ ] Implement `seek()` - seek to position
-  - [ ] Implement `getCurrentPosition()` - get playback position
-  - [ ] Add playback state listeners
-  - [ ] Handle audio focus
-- ❌ Test audio quality at various speeds (0.8x - 1.2x)
+- ✅ Implement `AudioEngineImpl` with ExoPlayer
+  - ✅ Initialize ExoPlayer instance
+  - ✅ Implement `loadTrack()` with MediaMetadataRetriever
+  - ✅ Implement `setTempo()` using PlaybackParameters
+  - ✅ Implement `play()`, `pause()`, `stop()`
+  - ✅ Implement `seekTo()` and `getCurrentPosition()`
+  - ✅ Add playback state listeners
+  - ✅ Implement `release()` for cleanup
+- ⚠️ BPM detection not implemented (returns null)
+- ⚠️ Pitch correction TODO in `setTempo()`
+- ⚠️ Audio focus handling not implemented
+- ❌ Test audio quality at various speeds
 - ❌ Write audio engine unit tests
-
-**Files to modify**:
-- `core/audio/src/main/java/com/bpmrun/core/audio/AudioEngineImpl.kt`
 
 ---
 
 ### CRITICAL: Location Tracking - Priority 2
 **Status**: ✅ COMPLETE (100% complete)
 **Library**: `com.google.android.gms:play-services-location`
-**Effort**: Medium
 
 - ✅ Create `LocationTracker` interface
 - ✅ Define `LocationData` model
@@ -120,543 +119,190 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 - ⚠️ Update RunningScreen to display distance/pace (ViewModel ready, UI needs update)
 - ❌ Write location tests
 
-**Files to create**:
-- `core/sensors/src/main/java/com/bpmrun/core/sensors/location/LocationTrackerImpl.kt`
-
-**Files to modify**:
-- `core/sensors/build.gradle.kts` (add play-services-location)
-- `core/sensors/src/main/java/com/bpmrun/core/sensors/di/SensorModule.kt`
-- `feature/running/src/main/java/com/bpmrun/feature/running/presentation/RunningViewModel.kt`
-
 ---
 
-### CRITICAL: Cadence Detection - Priority 3
-**Status**: Basic step counter implementation (60% complete)
-**Effort**: Easy-Medium
+### ✅ Cadence Detection - IMPLEMENTED
+**Status**: Full implementation with step detector + accelerometer fallback (90% complete)
+**Files**: `CadenceDetector.kt`, `CadenceDetectorImpl.kt`
 
 - ✅ Create `CadenceDetector` interface
-- ✅ Create `CadenceData` model
-- ✅ Implement basic `CadenceDetectorImpl` with step counter
-- ✅ Add sliding window algorithm
-- ✅ Add Hilt binding
-- ⚠️ Implement accelerometer fallback (for devices without step counter)
-  - [ ] Add accelerometer sensor listener
-  - [ ] Implement peak detection algorithm
-  - [ ] Add low-pass filter for noise reduction
-  - [ ] Tune detection sensitivity
-  - [ ] Test on multiple device types
-- ❌ Add calibration functionality
+- ✅ Create `CadenceData` model (with confidence score)
+- ✅ Implement `CadenceDetectorImpl`
+  - ✅ Step detector sensor (TYPE_STEP_DETECTOR)
+  - ✅ Step counter sensor fallback (TYPE_STEP_COUNTER)
+  - ✅ Accelerometer fallback with peak detection
+- ✅ Add sliding window algorithm (Constants.CADENCE_WINDOW_SIZE)
+- ✅ Add Hilt binding as Singleton
+- ⚠️ Accelerometer detection needs calibration/testing
+- ⚠️ Step threshold hardcoded (12.0f)
 - ❌ Write comprehensive sensor tests
 
-**Files to modify**:
-- `core/sensors/src/main/java/com/bpmrun/core/sensors/cadence/CadenceDetectorImpl.kt`
-
 ---
 
-### CRITICAL: BPM Synchronization Algorithm - Priority 4
-**Status**: Not implemented (0% complete)
-**Library**: None - custom algorithm required
-**Effort**: Hard
+### ✅ BPM Synchronization Algorithm - IMPLEMENTED
+**Status**: Implemented in RunningViewModel (80% complete)
+**Location**: `RunningViewModel.kt`
 
-- ❌ Create `TempoSyncManager` or similar class
-- ❌ Design sync algorithm
-  - [ ] Define target cadence range (e.g., 160-180 SPM)
-  - [ ] Calculate tempo adjustment ratio (current cadence / track BPM)
-  - [ ] Implement smooth tempo transitions (avoid sudden changes)
-  - [ ] Add tempo limits (0.8x - 1.2x to maintain audio quality)
-  - [ ] Handle edge cases (cadence too low/high, no cadence data)
-- ❌ Integrate with AudioEngine
-- ❌ Integrate with CadenceDetector
-- ❌ Add user preference for auto-sync on/off
-- ❌ Test sync accuracy during real runs
+- ✅ Tempo sync algorithm implemented
+  - ✅ Calculate tempo multiplier (cadence / trackBpm)
+  - ✅ Configurable min/max tempo (0.5x - 1.2x)
+  - ✅ Default tempo when stopped (0.5x)
+- ✅ Smooth tempo transitions via `startTempoSmoother()`
+  - ✅ Exponential smoothing (alpha = 0.15)
+  - ✅ 100ms update interval
+- ✅ User toggle for tempo match on/off
+- ⚠️ Should be extracted to `TempoSyncManager` class
+- ⚠️ Min/max tempo hardcoded - should be user configurable
 - ❌ Fine-tune responsiveness vs stability
 
-**Files to create**:
-- `core/audio/src/main/java/com/bpmrun/core/audio/TempoSyncManager.kt`
+---
 
-**Files to modify**:
-- `feature/running/src/main/java/com/bpmrun/feature/running/presentation/RunningViewModel.kt`
+### ✅ Foreground Service - IMPLEMENTED
+**Status**: Fully implemented (95% complete)
+**Files**: `RunningService.kt`
+
+- ✅ Create `RunningService` with @AndroidEntryPoint
+- ✅ Implement foreground service type (HEALTH)
+- ✅ Notification channel and persistent notification
+- ✅ Service actions (START, PAUSE, RESUME, STOP)
+- ✅ Integrate CadenceDetector (observes cadence flow)
+- ✅ Update notification with real-time cadence
+- ✅ Companion object helper methods
+- ✅ Service declared in AndroidManifest.xml
+- ⚠️ Missing notification icon (uses system placeholder)
+- ⚠️ No wake lock management
+- ❌ Add distance to notification when LocationTracker ready
 
 ---
 
-### Sensor Management (core:sensors) - Partial
-- ✅ Create `CadenceDetector` interface
-- ✅ Implement `CadenceDetectorImpl`
-- ✅ Add step counter sensor support
-- ❌ Add accelerometer fallback
-- ✅ Implement sliding window algorithm
-- ❌ Add smoothing filter
-- ❌ Create calibration functionality
-- ❌ Write sensor tests
-- ❌ Test on multiple devices
+## Phase 3: Feature Development - IN PROGRESS (~40% complete)
 
-### Domain Layer (feature:running) - ✅ Mostly Complete
-- ✅ Define domain models
-  - ✅ `RunSession`
-  - ✅ `CadenceData`
-  - ⚠️ `Track` (in database, not domain)
-  - ⚠️ `Playlist` (TODO in music module)
-- ✅ Create repository interfaces
+### ⚠️ Music Library (feature:music) - PARTIAL
+**Status**: ViewModel + Screen structure exists, repository incomplete (40% complete)
+**Files**: `MusicSelectionScreen.kt`, `MusicSelectionViewModel.kt`, `MusicRepository.kt`
 
-### Data Layer (feature:running) - ✅ Complete
-- ✅ Implement `RunRepositoryImpl`
-- ✅ Create data mappers (entity to domain)
-- ✅ Add error handling
-- ❌ Write repository tests
+- ✅ Create `MusicSelectionScreen` composable
+- ✅ Create `MusicSelectionViewModel` with state management
+- ✅ Create `MusicRepository` interface
+- ✅ Create `MusicTrack` domain model
+- ✅ Create `MusicRepositoryImpl` (basic structure)
+- ✅ Create `MusicModule` for DI
+- ✅ Wire navigation (track selection → RunningViewModel)
+- ⚠️ `MusicRepositoryImpl` returns empty/mock data
+- ❌ MediaStore scanning not implemented
+- ❌ BPM detection not implemented
+- ❌ Storage permission handling
+- ❌ Search functionality
 
 ---
 
-## Phase 3: Feature Development - HIGH PRIORITY (~15% complete)
+### ⚠️ History Screen (feature:history) - PARTIAL
+**Status**: ViewModel + Screen structure exists (40% complete)
+**Files**: `HistoryScreen.kt`, `HistoryViewModel.kt`, `HistoryRepository.kt`
 
-### Music Library (feature:music) - Priority 5
-**Status**: Stub screen only, database schema ready (15% complete)
-**Library**: Android MediaStore API (built-in) + TarsosDSP for BPM detection
-**Storage**: Room Database (TrackEntity already created ✅)
-**Effort**: Hard
-
-- ✅ Create stub `MusicSelectionScreen`
-- ✅ Create `TrackEntity` in Room database
-- ✅ Create `TrackDao` with search, BPM filter, CRUD operations
-- ❌ Add TarsosDSP dependency (optional, for BPM detection)
-- ❌ Create domain models
-  - [ ] `Track` domain model (map from TrackEntity)
-  - [ ] `Playlist` domain model
-- ❌ Create `MusicRepository` interface
-- ❌ Implement `MusicRepositoryImpl`
-  - [ ] Scan device for audio files (MediaStore.Audio.Media)
-  - [ ] Query track metadata (title, artist, album, duration)
-  - [ ] Save scanned tracks to Room database (TrackDao.insertAll)
-  - [ ] Detect/analyze BPM (TarsosDSP or manual entry)
-  - [ ] Update tracks with BPM in database
-  - [ ] Load tracks from Room database (getAllTracks Flow)
-  - [ ] Search tracks (TrackDao.searchTracks)
-  - [ ] Filter by BPM range (TrackDao.getTracksByBpmRange)
-  - [ ] CRUD operations for playlists (TODO: create PlaylistEntity)
-- ❌ Create `MusicSelectionViewModel`
-  - [ ] Trigger music library scan on first load
-  - [ ] Load tracks from database (Flow)
-  - [ ] Search/filter tracks
-  - [ ] Manage playlists
-  - [ ] Select tracks for run
-  - [ ] Handle loading/error states
-- ❌ Implement `MusicSelectionScreen` UI
-  - [ ] Track list with LazyColumn
-  - [ ] Search bar
-  - [ ] BPM display/filter
-  - [ ] Playlist selector
-  - [ ] Selection state management
-  - [ ] Pull-to-refresh for rescanning
-- ❌ Add storage permissions (READ_EXTERNAL_STORAGE / READ_MEDIA_AUDIO for Android 13+)
-- ❌ Handle permission denied gracefully
-- ❌ Write music tests
-
-**Database Schema** (Already Implemented ✅):
-```kotlin
-@Entity(tableName = "tracks")
-data class TrackEntity(
-    @PrimaryKey val id: String,      // MediaStore ID
-    val uri: String,                  // Content URI for playback
-    val title: String,
-    val artist: String,
-    val albumArt: String? = null,     // Album art URI
-    val durationMillis: Long,
-    val bpm: Int? = null              // Detected or manual BPM
-)
-```
-
-**Key Implementation Notes**:
-- MediaStore provides track metadata (no external lib needed)
-- Room database caches scanned tracks (fast subsequent loads)
-- BPM detection is optional (can use TarsosDSP or manual entry)
-- Tracks stored locally with content:// URIs (no file copying needed)
-- TrackDao already has search and BPM filtering queries
-
-**Files to create**:
-- `feature/music/src/main/java/com/bpmrun/feature/music/domain/model/Track.kt`
-- `feature/music/src/main/java/com/bpmrun/feature/music/domain/model/Playlist.kt`
-- `feature/music/src/main/java/com/bpmrun/feature/music/domain/repository/MusicRepository.kt`
-- `feature/music/src/main/java/com/bpmrun/feature/music/data/repository/MusicRepositoryImpl.kt`
-- `feature/music/src/main/java/com/bpmrun/feature/music/data/mapper/TrackMapper.kt`
-- `feature/music/src/main/java/com/bpmrun/feature/music/presentation/MusicSelectionViewModel.kt`
-
-**Files already exist** (no changes needed):
-- ✅ `core/database/src/main/java/com/bpmrun/core/database/entity/TrackEntity.kt`
-- ✅ `core/database/src/main/java/com/bpmrun/core/database/dao/TrackDao.kt`
-
-**Files to modify**:
-- `feature/music/src/main/java/com/bpmrun/feature/music/presentation/MusicSelectionScreen.kt`
-- `feature/music/build.gradle.kts` (add TarsosDSP if using BPM detection)
-- `core/database/src/main/java/com/bpmrun/core/database/BpmRunDatabase.kt` (add PlaylistEntity if needed)
+- ✅ Create `HistoryScreen` composable
+- ✅ Create `HistoryViewModel` with state management
+- ✅ Create `HistoryRepository` interface
+- ✅ Create `HistoricalRun` and `RunStatistics` models
+- ✅ Create `HistoryRepositoryImpl` (basic structure)
+- ✅ Delete run functionality in ViewModel
+- ⚠️ `HistoryRepositoryImpl` needs proper implementation
+- ❌ Run list UI (LazyColumn)
+- ❌ Statistics cards
+- ❌ Charts integration (Vico library)
+- ❌ RunDetailScreen
 
 ---
 
-### History Screen (feature:history) - Priority 6
-**Status**: Stub screen only (10% complete)
-**Library**: MPAndroidChart or Vico (Compose charts)
-**Effort**: Hard
+### ❌ Run Summary Screen - NOT STARTED
+**Status**: Navigation route exists, no implementation (5% complete)
 
-- ✅ Create stub `HistoryScreen`
-- ❌ Add chart library dependency (Vico recommended for Compose)
-- ❌ Create `HistoryViewModel`
-  - [ ] Load run sessions from database
-  - [ ] Calculate statistics (total distance, avg pace, etc.)
-  - [ ] Filter by date range
-  - [ ] Sort runs
-- ❌ Implement `HistoryScreen` UI
-  - [ ] Run list (LazyColumn)
-  - [ ] Statistics cards (total runs, distance, time)
-  - [ ] Charts (pace trend, distance over time)
-  - [ ] Date filter
-  - [ ] Run item click navigation
-- ❌ Create `RunDetailScreen` (view single run)
-  - [ ] Show all run metrics
-  - [ ] Display route on map (if available)
-  - [ ] Show cadence graph
-  - [ ] Delete/export options
-- ❌ Write history tests
-
-**Files to create**:
-- `feature/history/src/main/java/com/bpmrun/feature/history/presentation/HistoryViewModel.kt`
-- `feature/history/src/main/java/com/bpmrun/feature/history/presentation/RunDetailScreen.kt`
-
-**Files to modify**:
-- `feature/history/src/main/java/com/bpmrun/feature/history/presentation/HistoryScreen.kt`
-- `feature/history/build.gradle.kts` (add chart library)
-
----
-
-### 🟠 Run Summary Screen - Priority 7
-**Status**: Not implemented (0% complete)
-**Library**: Google Maps SDK (optional, for route display)
-**Effort**: Medium
-
+- ✅ Navigation route defined (`summary/{sessionId}`)
 - ❌ Create `SummaryScreen` composable
 - ❌ Create `SummaryViewModel`
-  - [ ] Load completed session from database
-  - [ ] Calculate final statistics
-  - [ ] Prepare route data
-- ❌ Design UI
-  - [ ] Celebration animation/message
-  - [ ] Display statistics (distance, time, pace, cadence)
-  - [ ] Show route map (if GPS tracking enabled)
-  - [ ] Share button
-  - [ ] Save to history button
-- ❌ Implement navigation from RunningScreen
-- ❌ Add share functionality (text/image)
-- ❌ Write summary tests
-
-**Files to create**:
-- `feature/running/src/main/java/com/bpmrun/feature/running/presentation/SummaryScreen.kt`
-- `feature/running/src/main/java/com/bpmrun/feature/running/presentation/SummaryViewModel.kt`
-
-**Files to modify**:
-- `app/src/main/java/com/bpmrun/app/navigation/BpmRunNavGraph.kt`
+- ❌ Load session data from database
+- ❌ Display final statistics
+- ❌ Share functionality
+- ❌ Celebration animation
 
 ---
 
-### Design System (core:ui) - ✅ Complete
-- ✅ Define color scheme (ElectricBlue, NeonGreen, dark theme)
-- ✅ Create `BpmRunTheme`
-- ✅ Define typography (Material 3)
-- ✅ Create shared composables
-  - ✅ `CadenceDisplay`
-  - ✅ `StatCard`
-  - ⚠️ `RunControls` (basic in RunningScreen)
-  - ❌ `MusicPlayer`
-  - ❌ `EmptyState`
-  - ❌ `ErrorState`
-  - ❌ `LoadingState`
-- ⚠️ Add custom icons (using placeholder)
-- ❌ Create animations
-- ❌ Write UI component tests
+### ✅ Running Screen - MOSTLY COMPLETE
+**Status**: Full UI with music controls (90% complete)
+**Files**: `RunningScreen.kt`, `RunningViewModel.kt`
 
-### Running Screen (Main) - ✅ Mostly Complete
-- ✅ Design screen layout
-- ✅ Create `RunningScreen` composable
-- ✅ Create `RunningViewModel`
-- ✅ Implement large cadence display
-- ✅ Add statistics cards
-- ⚠️ Implement music controls (basic pause button)
-- ✅ Add stop button with confirmation
-- ✅ Implement real-time updates (cadence)
-- ❌ Update with location data (distance/pace)
-- ❌ Add animations
-- ❌ Write UI tests
-
-### Navigation - ✅ Basic Complete
-- ✅ Define navigation routes (Screen sealed class)
-- ✅ Create `BpmRunNavGraph`
-- ✅ Implement navigation actions
-- ⚠️ Wire up all screens (Summary TODO)
-- [ ] Add deep linking support
-- [ ] Handle back navigation
-- [ ] Write navigation tests
+- ✅ Screen layout with sections
+- ✅ Large cadence display (CadenceDisplay component)
+- ✅ Statistics cards (Time, Distance, Pace, Calories)
+- ✅ Music player controls (prev, play/pause, next)
+- ✅ Track progress bar
+- ✅ Tempo match toggle switch
+- ✅ Start/Stop/Pause buttons
+- ✅ Real-time timer (1-second updates)
+- ✅ Session lifecycle (create, pause, stop)
+- ⚠️ Distance/pace always 0 (needs LocationTracker)
+- ⚠️ Calories always 0 (needs calculation logic)
+- ❌ UI animations
 
 ---
 
-## 📋 Phase 4: Integration & Services (Week 8-9) - MEDIUM PRIORITY
+### ✅ Navigation - COMPLETE
+**Status**: Bottom navigation with 3 tabs (100% complete)
+**Files**: `BpmRunNavGraph.kt`
 
-### 🟡 Background Running Service - Priority 8
-**Status**: Not implemented (0% complete)
-**Library**: Android ForegroundService (built-in)
-**Effort**: Medium
-
-- ❌ Create `RunningService` (foreground service)
-- ❌ Implement service lifecycle
-  - [ ] Start service when run begins
-  - [ ] Stop service when run ends
-  - [ ] Handle service crashes/restarts
-- ❌ Create persistent notification
-  - [ ] Show real-time stats (time, distance, cadence)
-  - [ ] Add notification actions (pause, stop)
-  - [ ] Update notification continuously
-- ❌ Manage sensors in background
-  - [ ] Keep CadenceDetector running
-  - [ ] Keep LocationTracker running
-  - [ ] Keep AudioEngine playing
-- ❌ Add wake lock management (keep CPU awake)
-- ❌ Handle audio focus (pause music for calls)
-- ❌ Test service reliability
-- ❌ Test battery impact
-
-**Files to create**:
-- `feature/running/src/main/java/com/bpmrun/feature/running/service/RunningService.kt`
-- `feature/running/src/main/java/com/bpmrun/feature/running/service/RunningNotification.kt`
-
-**Files to modify**:
-- `app/src/main/AndroidManifest.xml` (add service declaration)
-- `feature/running/src/main/java/com/bpmrun/feature/running/presentation/RunningViewModel.kt`
+- ✅ Screen sealed class with routes
+- ✅ Bottom navigation bar (Run, Music, History)
+- ✅ NavHost with all destinations
+- ✅ Shared RunningViewModel across destinations
+- ✅ Track selection → loadMusic integration
+- ✅ Summary route with sessionId argument
 
 ---
 
-### 🟡 Permission Handling - Priority 9
-**Status**: Permissions declared in manifest, no runtime requests (0% complete)
-**Library**: `accompanist-permissions` (Compose-friendly)
-**Effort**: Medium
+## Phase 4: Integration & Services - IN PROGRESS (~30% complete)
 
-- ✅ Declare permissions in AndroidManifest.xml
-- ❌ Add accompanist-permissions dependency
-- ❌ Create `PermissionsScreen` or dialogs
-- ❌ Implement permission request flow
-  - [ ] Activity Recognition (for step counter)
-  - [ ] Location (for GPS tracking)
-  - [ ] Storage/Media (for music access)
-  - [ ] Notifications (for Android 13+)
-- ❌ Add rationale dialogs (explain why permissions needed)
-- ❌ Handle permission denial
-  - [ ] Show explanation
-  - [ ] Redirect to app settings
-  - [ ] Gracefully degrade features
-- ❌ Test on different Android versions (API 26-34)
-- ❌ Handle permission revocation at runtime
+### ⚠️ Permission Handling - PARTIAL
+**Status**: Manifest permissions declared, no runtime requests
 
-**Files to create**:
-- `app/src/main/java/com/bpmrun/app/ui/PermissionsScreen.kt`
-- `core/common/src/main/java/com/bpmrun/core/common/permissions/PermissionManager.kt`
-
-**Files to modify**:
-- `app/build.gradle.kts` (add accompanist-permissions)
-- `app/src/main/java/com/bpmrun/app/MainActivity.kt`
+- ✅ ACTIVITY_RECOGNITION declared
+- ✅ READ_EXTERNAL_STORAGE (maxSdk 32)
+- ✅ READ_MEDIA_AUDIO (Android 13+)
+- ✅ FOREGROUND_SERVICE + FOREGROUND_SERVICE_HEALTH
+- ✅ POST_NOTIFICATIONS
+- ❌ Runtime permission requests
+- ❌ ACCESS_FINE_LOCATION not declared
+- ❌ Permission rationale dialogs
+- ❌ Graceful degradation when denied
 
 ---
 
-### 🟡 Settings/Preferences - Priority 10
-**Status**: Not implemented (0% complete)
-**Library**: `androidx.datastore:datastore-preferences` (already in catalog)
-**Effort**: Medium
-
-- ❌ Add DataStore dependency (already in catalog)
-- ❌ Create `UserPreferences` data class
-- ❌ Create `PreferencesRepository`
-- ❌ Create `SettingsScreen`
-- ❌ Create `SettingsViewModel`
-- ❌ Implement preferences
-  - [ ] Units (metric/imperial)
-  - [ ] Target cadence (SPM)
-  - [ ] Auto tempo sync (on/off)
-  - [ ] Voice coaching (on/off)
-  - [ ] Theme (dark/light/system)
-  - [ ] Notification settings
-  - [ ] Audio volume
-- ❌ Persist preferences with DataStore
-- ❌ Load preferences on app start
-- ❌ Apply preferences throughout app
-
-**Files to create**:
-- `core/common/src/main/java/com/bpmrun/core/common/preferences/UserPreferences.kt`
-- `core/common/src/main/java/com/bpmrun/core/common/preferences/PreferencesRepository.kt`
-- `app/src/main/java/com/bpmrun/app/ui/settings/SettingsScreen.kt`
-- `app/src/main/java/com/bpmrun/app/ui/settings/SettingsViewModel.kt`
+### ❌ Settings/Preferences - NOT STARTED
+- ❌ DataStore integration
+- ❌ SettingsScreen
+- ❌ User configurable options (units, target cadence, etc.)
 
 ---
 
-### End-to-End Integration
-- ⚠️ Connect sensors to ViewModels (partial - cadence only)
-- ❌ Connect audio engine to ViewModels
-- ✅ Implement real-time cadence updates
-- ❌ Implement music tempo sync (core feature)
-- ✅ Connect UI to data layer (running feature)
-- ❌ Test complete run flow
-- ❌ Fix integration issues
-
-### Data Persistence - Partial
-- ✅ Implement session saving (database setup)
-- ⚠️ Add cadence point logging (database ready, not wired up)
-- ❌ Implement route saving (need LocationTracker)
-- ❌ Add data export (GPX/TCX)
-- ❌ Test database migrations
-- ❌ Handle data corruption
-
-### Error Handling - Basic
-- ⚠️ Add try-catch blocks (in repositories)
-- ❌ Implement error recovery
-- ❌ Add user-friendly error messages
-- ❌ Log errors properly (use Timber)
-- ❌ Test error scenarios
-- ❌ Handle edge cases
-
----
-
-## Phase 5: Polish & Advanced Features - LOW PRIORITY
+## Phase 5: Polish & Advanced - NOT STARTED
 
 ### UI/UX Polish
-**Effort**: Medium
-
-- ❌ Design proper launcher icon (replace placeholder)
-- ❌ Create splash screen
-- ❌ Add animations and transitions
-  - [ ] Screen transitions
-  - [ ] Button press animations
-  - [ ] Stat updates animations
-  - [ ] Celebration animations
-- ❌ Add haptic feedback
-- ❌ Improve accessibility
-  - [ ] Content descriptions
-  - [ ] Screen reader support
-  - [ ] High contrast mode
-- ❌ Add empty states (no runs, no music)
-- ❌ Add loading states
-- ❌ Add error states
-- ❌ Responsive layouts (tablets, landscape)
-
-### 🟢 Data Management
-**Effort**: Medium
-
-- ❌ Export runs to GPX format
-- ❌ Export runs to TCX format
-- ❌ Share runs as image/text
-- ❌ Import runs from files
-- ❌ Backup/restore data
-- ❌ Cloud sync (optional, Firebase)
-
-### 🟢 Advanced Features
-**Effort**: Variable
-
-- ❌ Interval training mode
-- ❌ Voice coaching / audio cues
-- ❌ Achievement system / badges
-- ❌ Weekly/monthly challenges
-- ❌ Social features (share to social media)
-- ❌ Integration with fitness platforms
-  - [ ] Strava API
-  - [ ] Google Fit
-  - [ ] Samsung Health
-- ❌ Wearable support (Wear OS)
-- ❌ Custom workout plans
-
-### 🟢 Maps & Route Visualization
-**Library**: Google Maps SDK or Mapbox
-**Effort**: medium
-
-- ❌ Add Maps SDK dependency
-- ❌ Get API key
-- ❌ Display route on map (polyline)
-- ❌ Show start/end markers
-- ❌ Add map controls (zoom, layers)
-- ❌ Save route as image
-- ❌ Show elevation profile
+- ❌ Proper launcher icon
+- ❌ Splash screen
+- ❌ Animations and transitions
+- ❌ Empty/Loading/Error states
+- ❌ Accessibility improvements
+- ❌ Landscape mode support (responsive layouts)
 
 ---
 
-## Phase 6: Testing & Release
+## Phase 6: Testing & Release - NOT STARTED
 
-### Unit Tests
-- ❌ Core logic tests (target >80% coverage)
-- ❌ ViewModel tests (with Turbine for Flow)
-- ❌ Use case tests
-- ❌ Repository tests (with MockK)
-- ❌ Utility function tests
-- ❌ All tests passing
-
-### Integration Tests
-- ❌ Database tests
-- ❌ Sensor integration tests
-- ❌ Audio integration tests
-- ❌ Repository integration tests
-- ❌ All tests passing
-
-### UI Tests
-- ❌ Navigation flow tests
-- ❌ User interaction tests
-- ❌ Screen state tests
-- ❌ Error state tests
-- ❌ All tests passing
-
-### Manual Testing
-- ❌ Test on real devices (multiple brands/models)
-- ❌ Test on different Android versions (API 26-34)
-- ❌ Test with/without permissions
-- ❌ Test offline functionality
-- ❌ Test background service
-- ❌ Test battery consumption
-- ❌ Test audio quality at different tempos
-- ❌ Test GPS accuracy
-- ❌ Test with different music files
-- ❌ Complete full run scenarios
-
-### Performance Optimization
-- ❌ Profile with Android Profiler
-- ❌ Optimize memory usage
-- ❌ Reduce battery consumption
-- ❌ Improve startup time
-- ❌ Optimize Compose recomposition
-- ❌ Test on low-end devices
-
-### Accessibility
-- ❌ Add content descriptions
-- ❌ Test with TalkBack
-- ❌ Ensure minimum touch targets (48dp)
-- ❌ Test color contrast (WCAG AA)
-- ❌ Test font scaling
-- ❌ Support screen readers
-
-### Bug Fixes & Quality
-- ❌ Fix critical bugs (crashes, data loss)
-- ❌ Fix high-priority bugs (broken features)
-- ❌ Fix medium-priority bugs (UX issues)
-- ❌ Verify all fixes
-- ❌ Regression testing
-- ❌ Run Ktlint (code formatting)
-- ❌ Run Detekt (static analysis)
-- ❌ Fix code smells
-- ❌ Add missing documentation
-- ❌ Code review
-
-### Release Preparation
-- ❌ Create release build variant
-- ❌ Configure ProGuard/R8
-- ❌ Test release build
-- ❌ Generate signing key
-- ❌ Sign APK/AAB
-- ❌ Create Play Store listing
-  - [ ] App description
-  - [ ] Screenshots (5-8)
-  - [ ] Feature graphic
-  - [ ] Privacy policy
-  - [ ] Category/tags
-- ❌ Internal testing (alpha)
-- ❌ Closed testing (beta)
-- ❌ Production release
+### Testing
+- ❌ Unit tests for ViewModels
+- ❌ Unit tests for repositories
+- ❌ Integration tests for database
+- ❌ UI tests for screens
+- ❌ Manual device testing
 
 ---
 
@@ -664,244 +310,104 @@ data class TrackEntity(
 
 ### Completion by Phase
 - ✅ **Phase 1: Foundation** - 100% Complete
--    **Phase 2: Core Functionality** - 30% Complete (IN PROGRESS)
--    **Phase 3: Feature Development** - 15% Complete
--    **Phase 4: Integration & Services** - 5% Complete
--    **Phase 5: Polish & Advanced** - 0% Complete
--    **Phase 6: Testing & Release** - 0% Complete
+- ⚠️ **Phase 2: Core Functionality** - 70% Complete
+- ⚠️ **Phase 3: Feature Development** - 40% Complete
+- ⚠️ **Phase 4: Integration & Services** - 30% Complete
+- ❌ **Phase 5: Polish & Advanced** - 0% Complete
+- ❌ **Phase 6: Testing & Release** - 0% Complete
 
-### Priority Breakdown
-**CRITICAL (Must-Have for MVP)**
-1. ❌ Audio Engine with ExoPlayer
-2. ❌ Location Tracking
-3. ⚠️ Cadence Detection (accelerometer fallback)
-4. ❌ BPM Synchronization Algorithm
-   
-**HIGH PRIORITY (Core Features)**
-5. ❌ Music Library & Selection
-6. ❌ History Screen
-7. ❌ Run Summary Screen
+**Overall Completion**: ~50%
 
-**MEDIUM PRIORITY (Enhanced Experience)**
-8. ❌ Background Service
-9. ❌ Permission Handling
-10. ❌ Settings/Preferences
+### What's Working Now
+1. ✅ App builds and runs
+2. ✅ Navigation between screens
+3. ✅ Cadence detection (step sensors + accelerometer)
+4. ✅ Audio playback with tempo adjustment
+5. ✅ Tempo sync to cadence (with smooth transitions)
+6. ✅ Foreground service for background operation
+7. ✅ Session persistence to database
+8. ✅ Music file selection (manual URI)
 
-**LOW PRIORITY (Nice-to-Have)**
-- UI/UX Polish
-- Advanced Features
-- Maps & Visualization
-- Testing & Quality Assurance
-
-### Estimated Time to MVP
-**Without Libraries**: 10-15 weeks  
-**With Libraries**: 3-4 weeks
-
-**Critical Path (MVP)**:
-1. Audio Engine 
-2. Location Tracking
-3. BPM Sync Algorithm
-4. Music Library
-5. Background Service
-6. Permissions
-7. Testing & Bug Fixes
+### Critical Gaps for MVP
+1. ❌ Location tracking (distance/pace always 0)
+2. ❌ MediaStore music scanning
+3. ❌ Runtime permission handling
+4. ❌ Run summary screen
+5. ❌ History display with real data
 
 ---
 
-## Recommended Next Steps
+## Recommended Next Steps (Priority Order)
 
-1. **Start with Audio Engine** (Priority 1) - Core feature blocker
-2. **Implement Location Tracking** (Priority 2) - Required for distance/pace
-3. **Build BPM Sync Algorithm** (Priority 4) - Unique app value proposition
-4. **Add Music Library** (Priority 5) - User needs music to run with
-5. **Create Background Service** (Priority 8) - Essential for running app
-6. **Handle Permissions** (Priority 9) - Required for sensors/GPS
-7. **Build History Screen** (Priority 6) - Users want to see progress
-8. **Complete Summary Screen** (Priority 7) - Post-run feedback
-9. **Polish UI** - Make it look professional
-10. **Test & Release** - Get feedback from real users
+### Sprint 1: MVP Core (1-2 weeks)
+1. Implement runtime permissions
+2. Add location permissions to manifest
+3. Add play-services-location dependency
+4. Implement LocationTrackerImpl
+5. Create Summary screen
+
+### Sprint 2: Music (1-2 weeks)
+1. Storage permissions for music
+2. MediaStore scanning
+3. Repository implementation
+4. Search functionality
+
+### Sprint 3: History & Polish (1-2 weeks)
+1. Repository implementation
+2. Run list UI
+3. Calorie calculation
+4. UI polish items
+
+### Sprint 4: Testing & Release (1 week)
+1. Core unit tests
+2. Manual device testing
+3. Bug fixes
+4. Release preparation
 
 ---
 
 ## Resources & Libraries to Add
 
 ```kotlin
-// gradle/libs.versions.toml - Add these
+// Add to gradle/libs.versions.toml
 
 [versions]
 accompanist = "0.32.0"
-maps = "18.2.0"
-vico = "1.13.1"  # Compose charts
-tarsosdsp = "2.5"
+playServicesLocation = "21.0.1"
+vico = "1.13.1"
 
 [libraries]
 # Location
-play-services-location = { group = "com.google.android.gms", name = "play-services-location", version = "21.0.1" }
+play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 
-# Permissions
+# Permissions (Compose-friendly)
 accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanist" }
 
-# Charts (Compose-native)
-vico = { group = "com.patrykandpatrick.vico", name = "compose", version.ref = "vico" }
-
-# BPM Detection (optional)
-tarsosdsp = { group = "be.tarsos.dsp", name = "core", version.ref = "tarsosdsp" }
-
-# Maps (optional)
-play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "maps" }
-
-# GPX Export (optional)
-gpx-parser = { group = "io.ticofab", name = "gpx-parser", version = "2.3.0" }
+# Charts (optional, for history)
+vico-compose = { group = "com.patrykandpatrick.vico", name = "compose", version.ref = "vico" }
 ```
 
 ---
 
-**Last Updated**: November 5, 2025  
-**Project Status**: Skeleton Complete, Running in Android Studio ✅  
-**Overall Completion**: ~35%
+## Related Documents
 
-## Phase 6: Beta & Launch
-
-### Internal Testing
-- [ ] Test on multiple devices
-- [ ] Test different Android versions
-- [ ] Test different screen sizes
-- [ ] Test edge cases
-- [ ] Create test report
-- [ ] Fix found issues
-
-### Beta Testing
-- [ ] Create beta release
-- [ ] Set up Google Play Console
-- [ ] Upload to internal track
-- [ ] Invite beta testers
-- [ ] Collect feedback
-- [ ] Analyze crash reports
-- [ ] Fix critical issues
-- [ ] Release beta updates
-
-### Play Store Preparation
-- [ ] Create app icon
-- [ ] Design feature graphic
-- [ ] Take screenshots (all sizes)
-- [ ] Write app description
-- [ ] Create promo video (optional)
-- [ ] Prepare privacy policy
-- [ ] Complete store listing
-- [ ] Set up pricing/distribution
-
-### Documentation
-- [ ] Update README
-- [ ] Write user guide
-- [ ] Create FAQ
-- [ ] Document known issues
-- [ ] Add troubleshooting guide
-- [ ] Create changelog
-
-### Release
-- [ ] Create release branch
-- [ ] Final testing
-- [ ] Build signed APK/AAB
-- [ ] Upload to production track
-- [ ] Set staged rollout (10% → 50% → 100%)
-- [ ] Monitor crash reports
-- [ ] Monitor user reviews
-- [ ] Prepare hotfix plan
-
----
-
-## Post-Launch
-
-### Monitoring
-- [ ] Set up Firebase Analytics
-- [ ] Monitor crash reports
-- [ ] Track key metrics
-- [ ] Review user feedback
-- [ ] Analyze retention data
-
-### Updates
-- [ ] Plan v1.1 features
-- [ ] Fix reported bugs
-- [ ] Improve based on feedback
-- [ ] Release updates regularly
-
-### Marketing
-- [ ] Share on social media
-- [ ] Write blog post
-- [ ] Create demo video
-- [ ] Engage with users
-- [ ] Ask for reviews
-
----
-
-## Quality Gates
-
-Before moving to next phase, ensure:
-
-### After Phase 1
-- ✅ All modules created and compiling
-- ✅ Hilt working in all modules
-- ✅ Database schema complete
-- ✅ Base classes tested
-
-### After Phase 2
-- ✅ Cadence detection working accurately
-- ✅ Audio tempo adjustment working
-- ✅ All use cases implemented
-- ✅ >80% test coverage for domain layer
-
-### After Phase 3
-- ✅ All screens designed and implemented
-- ✅ Navigation working smoothly
-- ✅ UI matches design system
-- ✅ 60 FPS performance
-
-### After Phase 4
-- ✅ Complete run flow working
-- ✅ Background service stable
-- ✅ All permissions handled
-- ✅ Data persisting correctly
-
-### After Phase 5
-- ✅ All tests passing
-- ✅ No critical bugs
-- ✅ Performance acceptable
-- ✅ Code quality high
-
-### Before Launch
-- ✅ Beta testing complete
-- ✅ No critical issues
-- ✅ Store listing ready
-- ✅ Monitoring set up
-
----
-
-## Progress Tracking
-
-Update these percentages as you complete tasks:
-
-- **Phase 1: Foundation** - [ ] 0% Complete
-- **Phase 2: Core Functionality** - [ ] 0% Complete
-- **Phase 3: UI Development** - [ ] 0% Complete
-- **Phase 4: Integration** - [ ] 0% Complete
-- **Phase 5: Testing & Polish** - [ ] 0% Complete
-- **Phase 6: Beta & Launch** - [ ] 0% Complete
-
-**Overall Progress: 0%**
+- **GITHUB_ISSUES.md** - Detailed issue descriptions for GitHub issue board
+- **.github/copilot-instructions.md** - AI coding agent instructions
+- **docs/design/ARCHITECTURE.md** - Architecture documentation
+- **docs/guides/IMPLEMENTATION_GUIDE.md** - Implementation patterns
 
 ---
 
 ## Known Issues
 
-Track issues as you discover them:
-
-| Priority | Issue | Status | Notes |
-|----------|-------|--------|-------|
-|          |       |        |       |
-
----
-
-## Notes
+| Priority | Issue | Status |
+|----------|-------|--------|
+| High | Distance/pace always 0 | Needs LocationTracker |
+| High | Calories always 0 | Needs calculation logic |
+| Medium | Notification uses placeholder icon | Needs design |
+| Low | Accelerometer threshold hardcoded | Needs calibration |
 
 ---
 
+**Document Version**: 2.0  
+**Last Updated**: November 29, 2025
