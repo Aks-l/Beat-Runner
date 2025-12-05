@@ -20,7 +20,12 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
- * History screen with run history and statistics
+ * History screen displaying past runs and aggregate statistics.
+ *
+ * Shows all-time statistics at the top followed by a scrollable
+ * list of individual run history items with delete capability.
+ *
+ * @param viewModel ViewModel providing state and event handlers.
  */
 @Composable
 fun HistoryScreen(
@@ -34,6 +39,12 @@ fun HistoryScreen(
     )
 }
 
+/**
+ * Stateless content composable for the history screen.
+ *
+ * @param state Current UI state.
+ * @param onDeleteRun Callback when a run should be deleted.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryContent(
@@ -126,6 +137,11 @@ fun HistoryContent(
     }
 }
 
+/**
+ * Card displaying all-time aggregate statistics.
+ *
+ * @param statistics The statistics to display.
+ */
 @Composable
 fun StatisticsCard(statistics: RunStatistics) {
     Card(
@@ -167,6 +183,12 @@ fun StatisticsCard(statistics: RunStatistics) {
     }
 }
 
+/**
+ * Individual statistic item showing a label and value.
+ *
+ * @param label Descriptive label for the stat.
+ * @param value Formatted value to display.
+ */
 @Composable
 fun StatItem(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -183,6 +205,15 @@ fun StatItem(label: String, value: String) {
     }
 }
 
+/**
+ * Individual run history item in the list.
+ *
+ * Displays date, distance, duration, cadence, pace, and calories.
+ * Includes delete button.
+ *
+ * @param run The run data to display.
+ * @param onDelete Callback when delete button is clicked.
+ */
 @Composable
 fun RunHistoryItem(
     run: HistoricalRun,
@@ -235,6 +266,12 @@ fun RunHistoryItem(
     }
 }
 
+/**
+ * Metric display for a single run value.
+ *
+ * @param label Metric name (e.g., "Distance", "Duration").
+ * @param value Formatted value string.
+ */
 @Composable
 fun RunMetric(label: String, value: String) {
     Column {
@@ -251,6 +288,12 @@ fun RunMetric(label: String, value: String) {
     }
 }
 
+/**
+ * Formats duration in milliseconds to a readable time string.
+ *
+ * @param durationMs Duration in milliseconds.
+ * @return Formatted string as "h:mm:ss" or "m:ss".
+ */
 private fun formatDuration(durationMs: Long): String {
     val totalSeconds = durationMs / 1000
     val hours = totalSeconds / 3600

@@ -14,10 +14,27 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+/**
+ * Hilt module providing database-related dependencies.
+ *
+ * Provides the Room database instance and all DAO interfaces as singletons
+ * scoped to the application lifecycle.
+ *
+ * @see BpmRunDatabase
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
-    
+
+    /**
+     * Provides the singleton [BpmRunDatabase] instance.
+     *
+     * Uses destructive migration for development simplicity. In production,
+     * proper migration strategies should be implemented.
+     *
+     * @param context Application context for database creation.
+     * @return The Room database instance.
+     */
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): BpmRunDatabase {
@@ -29,17 +46,35 @@ object DatabaseModule {
             .fallbackToDestructiveMigration()
             .build()
     }
-    
+
+    /**
+     * Provides the [RunDao] for run session database operations.
+     *
+     * @param database The database instance.
+     * @return The DAO for run session operations.
+     */
     @Provides
     fun provideRunDao(database: BpmRunDatabase): RunDao {
         return database.runDao()
     }
-    
+
+    /**
+     * Provides the [CadenceDao] for cadence point database operations.
+     *
+     * @param database The database instance.
+     * @return The DAO for cadence point operations.
+     */
     @Provides
     fun provideCadenceDao(database: BpmRunDatabase): CadenceDao {
         return database.cadenceDao()
     }
-    
+
+    /**
+     * Provides the [TrackDao] for music track database operations.
+     *
+     * @param database The database instance.
+     * @return The DAO for track operations.
+     */
     @Provides
     fun provideTrackDao(database: BpmRunDatabase): TrackDao {
         return database.trackDao()

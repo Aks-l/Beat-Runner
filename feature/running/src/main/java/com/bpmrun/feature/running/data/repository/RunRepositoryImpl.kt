@@ -14,7 +14,17 @@ import java.util.UUID
 import javax.inject.Inject
 
 /**
- * Implementation of RunRepository
+ * Implementation of [RunRepository] using Room database.
+ *
+ * Handles persistence and retrieval of running sessions, mapping between
+ * database entities and domain models. All operations that can fail return
+ * [Result] for proper error handling.
+ *
+ * @property runDao The DAO for run session database operations.
+ *
+ * @see RunRepository
+ * @see RunSessionEntity
+ * @see RunSession
  */
 class RunRepositoryImpl @Inject constructor(
     private val runDao: RunDao
@@ -79,6 +89,12 @@ class RunRepositoryImpl @Inject constructor(
         }
     }
     
+    /**
+     * Maps a database entity to a domain model.
+     *
+     * Converts timestamps from millis to [Instant] and determines active state
+     * based on whether endTime is null.
+     */
     private fun RunSessionEntity.toDomain() = RunSession(
         id = id,
         startTime = Instant.ofEpochMilli(startTimeMillis),
@@ -93,6 +109,11 @@ class RunRepositoryImpl @Inject constructor(
         isActive = endTimeMillis == null
     )
     
+    /**
+     * Maps a domain model to a database entity.
+     *
+     * Converts [Instant] timestamps to millis for database storage.
+     */
     private fun RunSession.toEntity() = RunSessionEntity(
         id = id,
         startTimeMillis = startTime.toEpochMilli(),

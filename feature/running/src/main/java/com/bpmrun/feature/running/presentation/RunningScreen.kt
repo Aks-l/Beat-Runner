@@ -18,7 +18,16 @@ import com.bpmrun.core.ui.components.CadenceDisplay
 import com.bpmrun.core.ui.components.StatCard
 
 /**
- * Main running screen - displays real-time running metrics
+ * Main running screen composable displaying real-time running metrics.
+ *
+ * Observes [RunningScreenState] from [RunningViewModel] and displays:
+ * - Music player controls with tempo matching toggle
+ * - Large cadence display (steps per minute)
+ * - Stats grid (time, distance, pace, calories)
+ * - Start/pause/stop controls
+ *
+ * @param viewModel The ViewModel providing state and event handlers.
+ * @param onNavigateToSummary Callback when run completes to show summary screen.
  */
 @Composable
 fun RunningScreen(
@@ -39,6 +48,21 @@ fun RunningScreen(
     )
 }
 
+/**
+ * Stateless content composable for the running screen.
+ *
+ * Receives all data and callbacks as parameters for better testability
+ * and preview support. This is the pure UI layer with no side effects.
+ *
+ * @param state Current UI state from the ViewModel.
+ * @param onStartClick Callback when start button is clicked.
+ * @param onStopClick Callback when stop button is clicked.
+ * @param onPauseClick Callback when pause/resume button is clicked.
+ * @param onToggleTempoMatch Callback when tempo match toggle is changed.
+ * @param onPlayPauseMusic Callback for music play/pause control.
+ * @param onSkipNext Callback for next track button.
+ * @param onSkipPrevious Callback for previous track button.
+ */
 @Composable
 fun RunningContent(
     state: RunningScreenState,
