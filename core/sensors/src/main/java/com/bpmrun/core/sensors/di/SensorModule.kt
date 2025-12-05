@@ -3,6 +3,8 @@ package com.bpmrun.core.sensors.di
 import android.content.Context
 import com.bpmrun.core.sensors.cadence.CadenceDetector
 import com.bpmrun.core.sensors.cadence.CadenceDetectorImpl
+import com.bpmrun.core.sensors.location.LocationTracker
+import com.bpmrun.core.sensors.location.LocationTrackerImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -37,5 +39,13 @@ object SensorModule {
         @ApplicationContext context: Context
     ): CadenceDetector {
         return CadenceDetectorImpl(context)
+    }
+    
+    @Provides
+    @Singleton
+    fun provideLocationTracker(
+        @ApplicationContext context: Context
+    ): LocationTracker {
+        return LocationTrackerImpl(context)
     }
 }
