@@ -49,25 +49,21 @@ class HistoryViewModel @Inject constructor(
     }
     
     private fun loadStatistics() {
-        viewModelScope.launch {
-            when (val result = historyRepository.getAllTimeStatistics()) {
-                is com.bpmrun.core.common.result.Result.Success -> {
-                    _state.update { it.copy(statistics = result.data) }
-                }
-                is com.bpmrun.core.common.result.Result.Error -> {
-                    _state.update { it.copy(errorMessage = result.exception.message) }
-                }
-                else -> {}
+        historyRepository.getAllTimeStatisticsFlow()
+            .onEach { statistics ->
+                _state.update { it.copy(statistics = statistics) }
             }
-        }
+            .catch { error ->
+                _state.update { it.copy(errorMessage = error.message) }
+            }
+            .launchIn(viewModelScope)
     }
     
     fun deleteRun(runId: String) {
         viewModelScope.launch {
             when (historyRepository.deleteRun(runId)) {
                 is com.bpmrun.core.common.result.Result.Success -> {
-                    // List will update automatically through Flow
-                    loadStatistics() // Reload statistics
+                    // List and statistics will update automatically through Flow
                 }
                 is com.bpmrun.core.common.result.Result.Error -> {
                     _state.update { it.copy(errorMessage = "Failed to delete run") }
