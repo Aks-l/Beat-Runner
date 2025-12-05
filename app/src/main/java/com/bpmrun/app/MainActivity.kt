@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.bpmrun.app.navigation.BpmRunNavGraph
 import com.bpmrun.core.ui.theme.BpmRunTheme
+import com.bpmrun.core.ui.util.WindowSizeProvider
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
@@ -46,11 +47,13 @@ class MainActivity : ComponentActivity() {
         
         setContent {
             BpmRunTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    BpmRunNavGraph()
+                WindowSizeProvider {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        BpmRunNavGraph()
+                    }
                 }
             }
         }
