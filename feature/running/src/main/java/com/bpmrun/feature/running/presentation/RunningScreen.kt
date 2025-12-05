@@ -35,7 +35,8 @@ fun RunningScreen(
         onToggleTempoMatch = viewModel::toggleTempoMatch,
         onPlayPauseMusic = viewModel::playPauseMusic,
         onSkipNext = viewModel::skipToNext,
-        onSkipPrevious = viewModel::skipToPrevious
+        onSkipPrevious = viewModel::skipToPrevious,
+        onTogglePaceDisplay = viewModel::togglePaceDisplay
     )
 }
 
@@ -48,7 +49,8 @@ fun RunningContent(
     onToggleTempoMatch: () -> Unit,
     onPlayPauseMusic: () -> Unit,
     onSkipNext: () -> Unit,
-    onSkipPrevious: () -> Unit
+    onSkipPrevious: () -> Unit,
+    onTogglePaceDisplay: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -183,37 +185,69 @@ fun RunningContent(
             modifier = Modifier.fillMaxWidth()
         )
         
-        // Statistics grid
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        // Statistics grid - grouped closer together
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            StatCard(
-                label = "Time",
-                value = state.duration.toDurationString(),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StatCard(
+                    label = "Time",
+                    value = state.duration.toDurationString(),
+                    modifier = Modifier.weight(1f)
+                )
+                StatCard(
+                    label = "Distance",
+                    value = state.distance.toDistanceString(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+            // Toggleable pace display - click to switch between average and current
+            Card(
+                onClick = onTogglePaceDisplay,
                 modifier = Modifier.weight(1f)
-            )
-            StatCard(
-                label = "Distance",
-                value = state.distance.toDistanceString(),
-                modifier = Modifier.weight(1f)
-            )
-        }
-        
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            StatCard(
-                label = "Pace",
-                value = if (state.pace > 0) state.pace.toPaceString() else "--:--",
-                modifier = Modifier.weight(1f)
-            )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = if (state.showAveragePace) "Avg Pace" else "Current Pace",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (state.showAveragePace) {
+                            if (state.pace > 0) state.pace.toPaceString() else "--:--"
+                        } else {
+                            if (state.currentPace > 0) state.currentPace.toPaceString() else "--:--"
+                        },
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Tap to switch",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                    )
+                }
+            }
             StatCard(
                 label = "Calories",
-                value = "${state.caloriesBurned} kcal",
+                value = "${state.caloriesBurned.toInt()} kcal",
                 modifier = Modifier.weight(1f)
             )
+            }
         }
         
         // Control buttons

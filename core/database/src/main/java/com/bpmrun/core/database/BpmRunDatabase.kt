@@ -17,7 +17,7 @@ import com.bpmrun.core.database.converter.Converters
         CadencePointEntity::class,
         TrackEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

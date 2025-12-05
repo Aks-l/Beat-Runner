@@ -13,6 +13,6 @@ data class RunSessionEntity(
     val averageCadence: Int = 0,
     val maxCadence: Int = 0,
     val minCadence: Int = 0,
-    val caloriesBurned: Int = 0,
+    val caloriesBurned: Double = 0.0,
     val trackIds: List<String> = emptyList()
 )

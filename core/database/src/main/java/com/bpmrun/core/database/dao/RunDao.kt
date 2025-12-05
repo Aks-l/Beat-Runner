@@ -36,7 +36,7 @@ interface RunDao {
         durationMillis: Long,
         averageCadence: Int,
         maxCadence: Int,
-        caloriesBurned: Int
+        caloriesBurned: Double
     )
     
     @Query("DELETE FROM run_sessions WHERE id = :id")

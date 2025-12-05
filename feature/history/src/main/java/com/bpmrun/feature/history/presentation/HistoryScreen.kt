@@ -220,7 +220,7 @@ fun RunHistoryItem(
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     RunMetric(label = "Pace", value = String.format("%.2f min/km", run.averagePace))
-                    RunMetric(label = "Calories", value = "${run.caloriesBurned}")
+                    RunMetric(label = "Calories", value = "${run.caloriesBurned.toInt()}")
                 }
             }
             

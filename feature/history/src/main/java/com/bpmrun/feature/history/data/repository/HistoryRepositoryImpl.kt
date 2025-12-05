@@ -94,7 +94,7 @@ class HistoryRepositoryImpl @Inject constructor(
                 totalDistance = 0.0,
                 totalDuration = 0,
                 averageCadence = 0.0,
-                totalCalories = 0,
+                totalCalories = 0.0,
                 averagePace = 0.0
             )
         }

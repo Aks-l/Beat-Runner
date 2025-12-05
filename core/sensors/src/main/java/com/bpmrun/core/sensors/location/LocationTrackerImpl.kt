@@ -42,10 +42,15 @@ class LocationTrackerImpl @Inject constructor(
     private var hasStarted = false // Track if we've ever started (to prevent reset on resume)
     private var lastLocationUpdateTime = 0L // Track last GPS update for detecting when stopped
     
+    // Current pace tracking (for calorie calculation)
+    private data class RecentMovement(val distance: Double, val timestamp: Long)
+    private val recentMovements = mutableListOf<RecentMovement>() // Track movements in last 30 seconds
+    
     // GPS drift filtering
     companion object {
-        private const val MIN_DISTANCE_THRESHOLD = 3.0 // Minimum 3 meters to register movement (filters GPS drift)
+        private const val MIN_DISTANCE_THRESHOLD = 1.0 // Minimum 1 meter to register movement (filters GPS drift, captures slow walking)
         private const val MAX_ACCURACY_THRESHOLD = 30.0 // Only accept locations with accuracy < 30m
+        private const val CURRENT_PACE_WINDOW_MS = 30000L // Use last 30 seconds for current pace
     }
     
     /**
@@ -99,6 +104,8 @@ class LocationTrackerImpl @Inject constructor(
             totalDistance = 0.0
             lastLocation = null
             lastKnownLocation = null
+            recentMovements.clear()
+            lastLocationUpdateTime = 0L
             hasStarted = true
             Timber.d("Starting location tracking - resetting counters")
         } else {
@@ -127,6 +134,7 @@ class LocationTrackerImpl @Inject constructor(
         lastLocation = null
         lastKnownLocation = null
         lastLocationUpdateTime = 0L
+        recentMovements.clear()
         Timber.d("Reset location tracking completely")
     }
     
@@ -202,6 +210,10 @@ class LocationTrackerImpl @Inject constructor(
                                 Timber.d("FusedLocationProvider - Movement detected: ${distance}m (accuracy: ${accuracy}m)")
                                 totalDistance += distance
                                 lastLocation = location
+                                
+                                // Track recent movement for current pace calculation
+                                recentMovements.add(RecentMovement(distance, System.currentTimeMillis()))
+                                cleanOldMovements()
                             } else {
                                 Timber.d("FusedLocationProvider - GPS drift ignored: ${distance}m < ${MIN_DISTANCE_THRESHOLD}m threshold")
                             }
@@ -295,6 +307,10 @@ class LocationTrackerImpl @Inject constructor(
                                 Timber.d("LocationManager - Movement detected: ${distance}m (accuracy: ${accuracy}m)")
                                 totalDistance += distance
                                 lastLocation = location
+                                
+                                // Track recent movement for current pace calculation
+                                recentMovements.add(RecentMovement(distance, System.currentTimeMillis()))
+                                cleanOldMovements()
                             } else {
                                 Timber.d("LocationManager - GPS drift ignored: ${distance}m < ${MIN_DISTANCE_THRESHOLD}m threshold")
                             }
@@ -342,6 +358,14 @@ class LocationTrackerImpl @Inject constructor(
     }
     
     /**
+     * Remove movements older than 30 seconds from tracking
+     */
+    private fun cleanOldMovements() {
+        val cutoffTime = System.currentTimeMillis() - CURRENT_PACE_WINDOW_MS
+        recentMovements.removeAll { it.timestamp < cutoffTime }
+    }
+    
+    /**
      * Get total distance tracked in meters
      */
     fun getTotalDistance(): Double = totalDistance
@@ -363,6 +387,40 @@ class LocationTrackerImpl @Inject constructor(
         val durationMinutes = durationMillis / 60000.0
         
         return durationMinutes / distanceKm // min/km (average for entire run)
+    }
+    
+    /**
+     * Get current instantaneous pace based on recent movement (last 30 seconds)
+     * This reflects actual movement intensity, not diluted by breaks
+     * Used for accurate calorie calculations
+     * Returns 0.0 if no recent movement
+     */
+    fun getCurrentInstantaneousPace(): Double {
+        cleanOldMovements() // Remove stale data
+        
+        if (recentMovements.isEmpty()) {
+            return 0.0 // No recent movement
+        }
+        
+        // Sum distance covered in last 30 seconds
+        val recentDistance = recentMovements.sumOf { it.distance }
+        
+        // Calculate time span (use full 30-second window, not just oldest-newest)
+        val now = System.currentTimeMillis()
+        val oldestTime = recentMovements.minOf { it.timestamp }
+        val timeSpanMillis = now - oldestTime
+        
+        // Require at least 3 seconds of data and 3 meters to get reliable pace
+        // This captures slow walking while filtering GPS noise
+        if (timeSpanMillis < 3000 || recentDistance < 3.0) {
+            return 0.0 // Not enough data for reliable pace
+        }
+        
+        // Calculate pace: time / distance
+        val distanceKm = recentDistance / 1000.0
+        val timeMinutes = timeSpanMillis / 60000.0
+        
+        return timeMinutes / distanceKm // min/km (current pace)
     }
     
     /**
