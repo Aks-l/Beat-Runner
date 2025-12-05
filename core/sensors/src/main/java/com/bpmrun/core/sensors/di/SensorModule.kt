@@ -12,10 +12,27 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+/**
+ * Hilt module providing sensor-related dependencies.
+ *
+ * Binds sensor implementations to their interfaces for dependency injection.
+ * All sensor instances are scoped as singletons to share state across the app.
+ *
+ * @see CadenceDetector
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object SensorModule {
-    
+
+    /**
+     * Provides the [CadenceDetector] implementation for step cadence detection.
+     *
+     * Uses [CadenceDetectorImpl] which automatically selects the best available
+     * sensor (step detector, step counter, or accelerometer fallback).
+     *
+     * @param context Application context for sensor access.
+     * @return The cadence detector instance.
+     */
     @Provides
     @Singleton
     fun provideCadenceDetector(

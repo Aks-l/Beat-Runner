@@ -18,6 +18,27 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
+/**
+ * ViewModel for the running session screen.
+ *
+ * Manages the state of an active running session, including:
+ * - Starting/stopping/pausing run sessions
+ * - Real-time cadence monitoring from sensors
+ * - Music playback with tempo synchronization
+ * - Duration timer with pause support
+ *
+ * Uses smooth tempo transitions via exponential smoothing to avoid
+ * jarring audio changes when cadence fluctuates.
+ *
+ * @property application Application context for starting foreground service.
+ * @property startRunUseCase Use case for creating new run sessions.
+ * @property stopRunUseCase Use case for ending run sessions with summary data.
+ * @property cadenceDetector Sensor interface for step cadence detection.
+ * @property audioEngine Audio interface for music playback with tempo control.
+ *
+ * @see RunningScreenState
+ * @see RunningService
+ */
 @HiltViewModel
 class RunningViewModel @Inject constructor(
     private val application: Application,
@@ -565,6 +586,32 @@ class RunningViewModel @Inject constructor(
     }
 }
 
+/**
+ * UI state for the running screen.
+ *
+ * Immutable state class following the single-state-holder pattern.
+ * Updated via `_state.update { it.copy(...) }` in the ViewModel.
+ *
+ * @property isLoading Whether an async operation is in progress.
+ * @property isRunning Whether a run session is currently active.
+ * @property isPaused Whether the active run is paused.
+ * @property cadence Current step cadence in steps per minute.
+ * @property stepCount Total steps counted in this session.
+ * @property maxCadence Maximum cadence reached during this session.
+ * @property distance Distance covered in meters.
+ * @property duration Session duration in milliseconds.
+ * @property pace Current pace (time per distance unit).
+ * @property caloriesBurned Estimated calories burned.
+ * @property sessionStartTime Unix timestamp when session started.
+ * @property pauseStartTime Unix timestamp when pause started (0 if not paused).
+ * @property currentTrack Title of currently loaded track, or null.
+ * @property trackBpm BPM of current track for tempo sync calculation.
+ * @property currentTempo Current playback tempo multiplier (1.0 = normal).
+ * @property trackPosition Current playback position in milliseconds.
+ * @property trackDuration Total track duration in milliseconds.
+ * @property isTempoMatchEnabled Whether tempo automatically syncs to cadence.
+ * @property isPlaying Whether music is currently playing.
+ */
 data class RunningScreenState(
     val isLoading: Boolean = false,
     val isRunning: Boolean = false,

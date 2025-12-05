@@ -12,6 +12,17 @@ import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Implementation of [HistoryRepository] using Room database.
+ *
+ * Queries run sessions from the database and maps them to domain models.
+ * Filters out incomplete sessions (those without end times).
+ *
+ * @property runDao DAO for accessing run session data.
+ *
+ * @see HistoryRepository
+ * @see HistoricalRun
+ */
 @Singleton
 class HistoryRepositoryImpl @Inject constructor(
     private val runDao: RunDao
@@ -87,6 +98,12 @@ class HistoryRepositoryImpl @Inject constructor(
         }
     }
     
+    /**
+     * Calculates aggregate statistics from a list of sessions.
+     *
+     * @param sessions The sessions to aggregate.
+     * @return [RunStatistics] with computed totals and averages.
+     */
     private fun calculateStatistics(sessions: List<RunSessionEntity>): RunStatistics {
         if (sessions.isEmpty()) {
             return RunStatistics(
@@ -121,6 +138,14 @@ class HistoryRepositoryImpl @Inject constructor(
         )
     }
     
+    /**
+     * Maps a database entity to the domain model.
+     *
+     * Calculates average pace from distance and duration.
+     * 
+     * @param entity The [RunSessionEntity] to map.
+     * @return The corresponding [HistoricalRun].
+     */
     private fun RunSessionEntity.toDomain(): HistoricalRun {
         val pace = if (distanceMeters > 0) {
             (durationMillis / 60000.0) / (distanceMeters / 1000.0)

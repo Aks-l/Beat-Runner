@@ -3,8 +3,9 @@ package com.bpmrun.feature.music.presentation
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -17,9 +18,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bpmrun.feature.music.domain.model.MusicTrack
+import com.bpmrun.core.ui.util.LocalWindowSize
+import com.bpmrun.core.ui.util.WindowWidthSizeClass
 
 /**
- * Music selection screen with library browsing
+ * Music selection screen for browsing and selecting tracks.
+ *
+ * Displays the device's music library with search functionality.
+ * When a track is selected, it triggers the callback to load it
+ * in the audio engine.
+ *
+ * @param viewModel ViewModel providing state and event handlers.
+ * @param onTrackSelected Callback invoked with the selected track's URI.
  */
 @Composable
 fun MusicSelectionScreen(
@@ -47,6 +57,15 @@ fun MusicSelectionContent(
     onTrackClick: (MusicTrack) -> Unit,
     onRetry: () -> Unit
 ) {
+    val windowSize = LocalWindowSize.current
+    
+    // Determine grid columns based on window width
+    val columns = when (windowSize.widthSizeClass) {
+        WindowWidthSizeClass.Compact -> 1
+        WindowWidthSizeClass.Medium -> 2
+        WindowWidthSizeClass.Expanded -> 3
+    }
+    
     Scaffold(
         topBar = {
             TopAppBar(
@@ -65,7 +84,7 @@ fun MusicSelectionContent(
                 onValueChange = onSearchQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = if (windowSize.shouldUseCompactVerticalLayout) 8.dp else 16.dp),
                 placeholder = { Text("Search music...") },
                 leadingIcon = { Icon(Icons.Default.Search, "Search") },
                 singleLine = true
@@ -117,15 +136,19 @@ fun MusicSelectionContent(
                 }
                 
                 else -> {
-                    LazyColumn(
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(columns),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(state.filteredTracks, key = { it.id }) { track ->
                             MusicTrackItem(
                                 track = track,
                                 isSelected = track == state.selectedTrack,
-                                onClick = { onTrackClick(track) }
+                                onClick = { onTrackClick(track) },
+                                compact = windowSize.shouldUseCompactVerticalLayout
                             )
                         }
                     }
@@ -135,16 +158,28 @@ fun MusicSelectionContent(
     }
 }
 
+/**
+ * Individual track item in the music list.
+ *
+ * Displays track title, artist, duration, and BPM if available.
+ * Shows selection state through container color.
+ * Adapts to compact mode when vertical space is limited.
+ *
+ * @param track The track data to display.
+ * @param isSelected Whether this track is currently selected.
+ * @param onClick Callback when the item is clicked.
+ * @param compact Whether to use compact styling.
+ */
 @Composable
 fun MusicTrackItem(
     track: MusicTrack,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    compact: Boolean = false
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) 
@@ -156,19 +191,19 @@ fun MusicTrackItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(if (compact) 12.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Album art placeholder
             Surface(
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(if (compact) 40.dp else 48.dp),
                 shape = androidx.compose.foundation.shape.CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 // Placeholder for album art
             }
             
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(if (compact) 12.dp else 16.dp))
             
             // Track info
             Column(
@@ -176,13 +211,13 @@ fun MusicTrackItem(
             ) {
                 Text(
                     text = track.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = track.artist,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
@@ -190,7 +225,7 @@ fun MusicTrackItem(
                 if (track.bpm != null) {
                     Text(
                         text = "${track.bpm} BPM",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -206,6 +241,12 @@ fun MusicTrackItem(
     }
 }
 
+/**
+ * Formats a duration in milliseconds to a human-readable string.
+ *
+ * @param durationMs Duration in milliseconds.
+ * @return Formatted string in "m:ss" format (e.g., "3:45").
+ */
 private fun formatDuration(durationMs: Long): String {
     val totalSeconds = durationMs / 1000
     val minutes = totalSeconds / 60
