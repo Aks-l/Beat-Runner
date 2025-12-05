@@ -7,6 +7,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.util.Log
+import com.bpmrun.core.common.constants.Constants
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -434,12 +435,12 @@ class BeatDetector @Inject constructor(
         if (beats.size < 2) return 0
         
         val intervals = beats.zipWithNext { a, b -> b - a }
-            .filter { it in VALID_INTERVAL_RANGE }
+            .filter { it in VALID_INTERVAL_RANGE.first..VALID_INTERVAL_RANGE.last }
         
         if (intervals.isEmpty()) return 0
         
         val averageIntervalMs = intervals.average()
-        return (60_000.0 / averageIntervalMs).roundToInt().coerceIn(VALID_BPM_RANGE)
+        return (60_000.0 / averageIntervalMs).roundToInt().coerceIn(VALID_BPM_RANGE.first, VALID_BPM_RANGE.last)
     }
 
     /**
@@ -485,7 +486,7 @@ class BeatDetector @Inject constructor(
         if (beatTimestamps.size < MIN_BEATS_FOR_ANALYSIS) return 0f
         
         val intervals = beatTimestamps.zipWithNext { a, b -> b - a }
-            .filter { it in VALID_INTERVAL_RANGE }
+            .filter { it in VALID_INTERVAL_RANGE.first..VALID_INTERVAL_RANGE.last }
         
         if (intervals.isEmpty()) return 0f
         
@@ -518,8 +519,8 @@ class BeatDetector @Inject constructor(
         private const val MIN_BEATS_FOR_ANALYSIS = 8 // Minimum beats to analyze
         private const val MIN_SEGMENT_DURATION_MS = 5000L  // Minimum segment length
         
-        private val VALID_BPM_RANGE = 60..200  // Running cadence range
-        private val VALID_INTERVAL_RANGE = 300L..1000L  // 60-200 BPM range in ms
+        private val VALID_BPM_RANGE = Constants.MIN_CADENCE..Constants.MAX_CADENCE  // Running cadence range
+        private val VALID_INTERVAL_RANGE = (60000L / Constants.MAX_CADENCE)..(60000L / Constants.MIN_CADENCE)  // BPM range in ms
         
         private const val TAG = "BeatDetector"
     }
