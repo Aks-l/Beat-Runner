@@ -1,89 +1,61 @@
-# The Garden - Documentation Guide
+# BPM Run - Documentation Guide
 
-This folder contains design and implementation documentation for The Garden Android application.
+This folder contains design and implementation documentation for the BPM Run Android application.
+
+**Tech Stack**: Kotlin 2.0.21 | Compose BOM 2024.11.00 | Hilt 2.53.1 | Room 2.6.1 | Media3 1.5.0 | Gradle 8.9 | AGP 8.7.3 | API 35 | Java 17
 
 ---
 
 ## Available Documents
 
-### Implementation Guides (Start Here)
+### Quick Links (Start Here)
 
-**QUICK_START.md**
-- Get started in 5 minutes
-- Essential first steps for development
-- Quick reference for daily workflow
-
-**14_DEVELOPMENT_ROADMAP.md**
-- Complete 8-phase development plan
-- Week-by-week task breakdown
-- Task dependencies and ordering
-- Success criteria for each phase
-
-**15_LLM_IMPLEMENTATION_GUIDE.md**
-- Step-by-step implementation tasks
-- Code templates and examples
-- Context for LLM-assisted development
-- Validation steps for each task
-
-**PROGRESS_TRACKER.md**
-- Checklist for all phases and tasks
-- Track completion status
-- Log blockers and decisions
+| Need | Document |
+|------|----------|
+| **Get started now** | [QUICK_START.md](guides/QUICK_START.md) |
+| **Implementation status** | [../CHECKLIST.md](../CHECKLIST.md) |
+| **GitHub issues** | [../GITHUB_ISSUES.md](../GITHUB_ISSUES.md) |
+| **Architecture overview** | [ARCHITECTURE.md](design/ARCHITECTURE.md) |
+| **API Reference** | [API_REFERENCE.md](reference/API_REFERENCE.md) |
 
 ---
 
-### Design Reference Documents
+## Document Structure
 
-**Architecture & Structure**
-- `00_INDEX.md` - Master navigation index
-- `01_ARCHITECTURE.md` - Clean Architecture + MVVM patterns, SOLID principles
-- `02_PROJECT_STRUCTURE.md` - Complete folder hierarchy and file organization
-- `03_SCREENS_NAVIGATION.md` - All screens, navigation flows, UI/UX specifications
-- `04_REQUIRED_COMPONENTS.md` - Complete component checklist and implementation order
-
-**Layer Specifications**
-- `05_DATA_LAYER.md` - Database schema, DAOs, repositories, sensors, API
-- `06_DOMAIN_LAYER.md` - Domain models, use cases, business logic, interfaces
-- `07_PRESENTATION_LAYER.md` - ViewModels, UI state, Compose screens, theming
-
-**Feature Integration**
-- `08_SENSOR_INTEGRATION.md` - Light sensor, location services, validation algorithms
-- `09_API_INTEGRATION.md` - Weather API, DTOs, networking, offline-first strategy
-
-**Quality & Configuration**
-- `10_TESTING.md` - Testing strategy, unit/integration/UI tests, coverage goals
-- `11_SECURITY_PRIVACY.md` - Data privacy, permissions, local-first approach
-- `12_PERFORMANCE.md` - Optimization strategies, memory, battery, database
-- `13_BUILD_CONFIG.md` - Gradle setup, dependencies, build variants
+```
+docs/
+├── README.md                    # This file - documentation index
+├── design/
+│   ├── ARCHITECTURE.md          # Clean Architecture + MVVM patterns
+│   ├── PROJECT_PLAN.md          # Project planning and milestones
+│   └── PROJECT_SUMMARY.md       # High-level project overview
+├── guides/
+│   ├── QUICK_START.md           # Setup and getting started
+│   └── IMPLEMENTATION_GUIDE.md  # Development patterns and examples
+└── reference/
+    ├── API_REFERENCE.md         # Core interfaces and APIs
+    ├── FILE_STRUCTURE.md        # Module and file organization
+    └── SKELETON_SUMMARY.md      # Project structure overview
+```
 
 ---
 
 ## How to Use These Documents
 
 ### For Initial Setup
-1. Read **QUICK_START.md** for immediate next steps
-2. Review **14_DEVELOPMENT_ROADMAP.md** to understand the 8-phase plan
-3. Reference **01_ARCHITECTURE.md** for architectural principles
-4. Check **02_PROJECT_STRUCTURE.md** for folder organization
+1. Read **[QUICK_START.md](guides/QUICK_START.md)** for environment setup
+2. Review **[ARCHITECTURE.md](design/ARCHITECTURE.md)** for architectural principles
+3. Check **[../CHECKLIST.md](../CHECKLIST.md)** for current implementation status
 
 ### During Development
-1. Follow the current phase in **14_DEVELOPMENT_ROADMAP.md**
-2. Implement tasks from **15_LLM_IMPLEMENTATION_GUIDE.md**
-3. Reference layer documents (05-07) for technical specifications
-4. Update **PROGRESS_TRACKER.md** as you complete tasks
+1. Reference **[API_REFERENCE.md](reference/API_REFERENCE.md)** for core interfaces
+2. Follow patterns in **[IMPLEMENTATION_GUIDE.md](guides/IMPLEMENTATION_GUIDE.md)**
+3. Update **[../CHECKLIST.md](../CHECKLIST.md)** as you complete tasks
 
-### For Specific Features
-- **Database work** → `05_DATA_LAYER.md`
-- **Business logic** → `06_DOMAIN_LAYER.md`
-- **UI components** → `07_PRESENTATION_LAYER.md` + `04_REQUIRED_COMPONENTS.md`
-- **Sensor integration** → `08_SENSOR_INTEGRATION.md`
-- **API integration** → `09_API_INTEGRATION.md`
-- **Testing** → `10_TESTING.md`
-
-### For LLM-Assisted Development
-- **Primary**: Use `15_LLM_IMPLEMENTATION_GUIDE.md` for step-by-step tasks
-- **Context**: Include specific layer docs (05-07) as needed for implementation details
-- **Reference**: Use architecture (01) and component lists (04) for validation
+### For AI-Assisted Development
+- **Primary**: Use **[../.github/copilot-instructions.md](../.github/copilot-instructions.md)** for AI agent context
+- **Reference**: Include API_REFERENCE.md for interface specifications
+- **Status**: Check CHECKLIST.md before assuming implementation status
 
 ---
 
@@ -99,39 +71,32 @@ All documentation follows Android best practices to ensure modular, maintainable
 
 ### Modern Android Stack
 - **UI**: Jetpack Compose with Material Design 3
-- **DI**: Hilt for dependency injection
-- **Database**: Room with Flow-based reactive queries
-- **Async**: Coroutines and Flow
+- **DI**: Hilt 2.53.1 for dependency injection
+- **Database**: Room 2.6.1 with Flow-based reactive queries
+- **Audio**: Media3/ExoPlayer 1.5.0 with tempo adjustment
+- **Async**: Coroutines 1.9.0 and Flow
 - **Patterns**: Repository pattern, MVVM, Use Cases
 
 ### Code Quality
 - Package-by-feature and package-by-layer hybrid structure
 - Consistent naming conventions
-- Comprehensive KDoc documentation
-- 80%+ test coverage goal
+- KDoc documentation for public APIs
+- Constants centralized in `Constants.kt`
+- SDK versions centralized in `gradle.properties`
 
 ---
 
-## Quick Reference Table
+## Current Implementation Status
 
-| Need | Document |
-|------|----------|
-| Get started now | QUICK_START.md |
-| Implementation plan | 14_DEVELOPMENT_ROADMAP.md |
-| Step-by-step tasks | 15_LLM_IMPLEMENTATION_GUIDE.md |
-| Track progress | PROGRESS_TRACKER.md |
-| Architecture overview | 01_ARCHITECTURE.md |
-| File locations | 02_PROJECT_STRUCTURE.md |
-| Screen designs | 03_SCREENS_NAVIGATION.md |
-| Component list | 04_REQUIRED_COMPONENTS.md |
-| Database & sensors | 05_DATA_LAYER.md |
-| Business logic | 06_DOMAIN_LAYER.md |
-| UI implementation | 07_PRESENTATION_LAYER.md |
-| Light sensor & GPS | 08_SENSOR_INTEGRATION.md |
-| Weather API | 09_API_INTEGRATION.md |
-| Testing strategy | 10_TESTING.md |
-| Security & privacy | 11_SECURITY_PRIVACY.md |
-| Performance | 12_PERFORMANCE.md |
-| Build configuration | 13_BUILD_CONFIG.md |
+See **[../CHECKLIST.md](../CHECKLIST.md)** for detailed status. Summary:
+
+- ✅ **Phase 1: Foundation** - 100% Complete
+- ⚠️ **Phase 2: Core Functionality** - 70% Complete
+- ⚠️ **Phase 3: Feature Development** - 40% Complete
+- ⚠️ **Phase 4: Integration & Services** - 30% Complete
+- ❌ **Phase 5: Polish & Advanced** - 0% Complete
+- ❌ **Phase 6: Testing & Release** - 0% Complete
+
+**Overall**: ~55% complete
 
 ---
