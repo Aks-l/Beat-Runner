@@ -3,8 +3,6 @@ package com.bpmrun.core.sensors.location
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import android.os.Looper
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -71,24 +69,24 @@ class LocationTrackerImpl @Inject constructor(
     }
     
     override fun stopTracking() {
-        locationCallback?.let { callback ->
-            fusedLocationClient.removeLocationUpdates(callback)
-            locationCallback = null
-        }
+        // Don't remove callback - just stop calculating distance
+        // The Flow continues to receive updates for the ViewModel
         isTracking = false
         // Clear lastLocation so we don't calculate distance from pause point when resuming
         lastLocation = null
-        Timber.d("Stopped location tracking (paused) - cleared lastLocation")
+        Timber.d("Stopped location tracking (paused) - cleared lastLocation, isTracking=false")
     }
     
     fun reset() {
         // Call this when completely stopping a run (not just pausing)
-        stopTracking()
+        // Don't remove the callback - the Flow stays active for ViewModel lifetime
+        // Just reset all tracking state
+        isTracking = false
         hasStarted = false
         totalDistance = 0.0
         lastLocation = null
         lastKnownLocation = null
-        Timber.d("Reset location tracking completely")
+        Timber.d("Reset location tracking completely - ready for next run")
     }
     
     @SuppressLint("MissingPermission")
@@ -96,12 +94,13 @@ class LocationTrackerImpl @Inject constructor(
         Timber.d("getLocationFlow() - Flow collected, checking availability...")
         
         if (!isAvailable()) {
-            Timber.w("Location services not available")
+            Timber.w("Location services not available - GPS/Network disabled")
             close()
             return@callbackFlow
         }
         
         Timber.d("Location services available, creating location request...")
+        Timber.d("Current isTracking state: $isTracking")
         
         // Get last known location first (for immediate feedback)
         try {
@@ -138,13 +137,14 @@ class LocationTrackerImpl @Inject constructor(
                         lastLocation?.let { last ->
                             val distance = last.distanceTo(location)
                             
-                            // Filter GPS noise: ignore small movements with poor accuracy
-                            if (distance > 5.0 || location.accuracy < 20) {
-                                Timber.d("FusedLocationProvider - Distance: ${distance}m, accuracy: ${location.accuracy}m")
+                            // Simple filtering: accept movements >= 1 meter
+                            // This works well for walking/running while filtering GPS drift
+                            if (distance >= 1.0) {
+                                Timber.d("FusedLocationProvider - Distance: +${String.format("%.1f", distance)}m, accuracy: ${location.accuracy}m, Total: ${String.format("%.1f", totalDistance + distance)}m")
                                 totalDistance += distance
                                 lastLocation = location
                             } else {
-                                Timber.d("FusedLocationProvider - Ignored: distance too small (${distance}m) or poor accuracy (${location.accuracy}m)")
+                                Timber.d("FusedLocationProvider - Ignored ${String.format("%.1f", distance)}m (< 1m threshold)")
                             }
                         } ?: run {
                             Timber.d("FusedLocationProvider - First tracking point")
@@ -170,23 +170,19 @@ class LocationTrackerImpl @Inject constructor(
         locationCallback = callback
         
         try {
-            // Try FusedLocationProviderClient first (works on real devices)
+            Timber.d("Registering location callback with FusedLocationProviderClient...")
             fusedLocationClient.requestLocationUpdates(
                 locationRequest,
                 callback,
                 Looper.getMainLooper()
             )
-            Timber.d("Location updates requested via FusedLocationProviderClient")
-            
-            // EMULATOR WORKAROUND: Also use LocationManager for emulator compatibility
-            // On real devices, the callback above will handle everything
-            // On emulator, LocationManager works more reliably
-            setupLocationManagerFallback()
+            Timber.d("✓ Location updates successfully requested via FusedLocationProviderClient")
+            Timber.d("Flow is now active and waiting for location updates...")
         } catch (e: SecurityException) {
-            Timber.e(e, "Location permission not granted")
+            Timber.e(e, "✗ Location permission not granted")
             close(e)
         } catch (e: Exception) {
-            Timber.e(e, "Error requesting location updates")
+            Timber.e(e, "✗ Error requesting location updates")
             close(e)
         }
         
@@ -194,70 +190,6 @@ class LocationTrackerImpl @Inject constructor(
             fusedLocationClient.removeLocationUpdates(callback)
             locationCallback = null
             Timber.d("Location flow closed")
-        }
-    }
-    
-    @SuppressLint("MissingPermission")
-    private suspend fun kotlinx.coroutines.channels.ProducerScope<LocationData>.setupLocationManagerFallback() {
-        // Fallback using LocationManager (primarily for emulator)
-        // Real devices will get updates from FusedLocationProviderClient callback
-        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        
-        val locationListener = object : LocationListener {
-            override fun onLocationChanged(location: Location) {
-                Timber.d("LocationManager - got location: lat=${location.latitude}, lng=${location.longitude}, isTracking=$isTracking")
-                
-                // Check if this is a new location
-                val isNewLocation = lastKnownLocation?.let { last ->
-                    last.latitude != location.latitude || last.longitude != location.longitude
-                } ?: true
-                
-                if (isNewLocation) {
-                    Timber.d("LocationManager - New location detected!")
-                    lastKnownLocation = location
-                    
-                    // Only calculate distance if actively tracking
-                    if (isTracking) {
-                        lastLocation?.let { last ->
-                            val distance = last.distanceTo(location)
-                            Timber.d("LocationManager - Distance: ${distance}m, Total: ${totalDistance}m")
-                            totalDistance += distance
-                        }
-                        lastLocation = location
-                    } else {
-                        Timber.d("LocationManager - Not tracking, skipping distance calculation")
-                    }
-                    
-                    val locationData = LocationData(
-                        latitude = location.latitude,
-                        longitude = location.longitude,
-                        altitude = if (location.hasAltitude()) location.altitude else null,
-                        accuracy = if (location.hasAccuracy()) location.accuracy else null,
-                        timestamp = location.time
-                    )
-                    
-                    trySend(locationData)
-                }
-            }
-        }
-        
-        try {
-            locationManager.requestLocationUpdates(
-                LocationManager.GPS_PROVIDER,
-                1000L, // Min time between updates: 1 second
-                0f,    // Min distance between updates: 0 meters
-                locationListener,
-                Looper.getMainLooper()
-            )
-            Timber.d("LocationManager fallback registered")
-            
-            // Keep the coroutine alive (flow stays open)
-            kotlinx.coroutines.delay(Long.MAX_VALUE)
-        } catch (e: Exception) {
-            Timber.e(e, "LocationManager - Error setting up fallback")
-        } finally {
-            locationManager.removeUpdates(locationListener)
-            Timber.d("LocationManager fallback removed")
         }
     }
     

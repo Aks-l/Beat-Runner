@@ -100,6 +100,10 @@ class RunningViewModel @Inject constructor(
         Log.d("RunningViewModel", "observeLocation() - Setting up location flow collection")
         
         locationTracker.getLocationFlow()
+            .catch { exception ->
+                Log.e("RunningViewModel", "Location flow error: ${exception.message}", exception)
+                Log.e("RunningViewModel", "Exception stack trace:", exception)
+            }
             .onEach { locationData ->
                 Log.d("RunningViewModel", "Location flow onEach - Received location data")
                 
