@@ -474,7 +474,16 @@ class RunningViewModel @Inject constructor(
                         _state.update { it.copy(
                             isLoading = false,
                             isRunning = false,
-                            sessionStartTime = 0
+                            sessionStartTime = 0,
+                            // Reset all values visually when run is stopped
+                            distance = 0.0,
+                            duration = 0,
+                            pace = 0.0,
+                            currentPace = 0.0,
+                            caloriesBurned = 0.0,
+                            cadence = 0,
+                            stepCount = 0,
+                            maxCadence = 0
                         )}
                         // Reset tracking variables for next run
                         pausedDuration = 0
