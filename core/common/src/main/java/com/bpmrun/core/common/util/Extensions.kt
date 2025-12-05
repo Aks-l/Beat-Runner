@@ -1,10 +1,19 @@
 package com.bpmrun.core.common.util
 
 /**
- * Extension functions for formatting values
+ * Extension functions for formatting running metrics and values.
+ *
+ * Provides consistent formatting across the app for distance, duration,
+ * pace, and cadence values.
  */
 
-// Distance formatting
+/**
+ * Formats a distance in meters to a human-readable string.
+ *
+ * Shows meters for distances under 1km, kilometers otherwise.
+ *
+ * @return Formatted string like "500 m" or "5.25 km".
+ */
 fun Double.toDistanceString(): String {
     return when {
         this < 1000 -> "%.0f m".format(this)
@@ -12,26 +21,43 @@ fun Double.toDistanceString(): String {
     }
 }
 
-// Duration formatting (milliseconds to HH:MM:SS or MM:SS)
+/**
+ * Formats a duration in milliseconds to a time string.
+ *
+ * Uses "H:MM:SS" format for durations over an hour, "M:SS" otherwise.
+ *
+ * @return Formatted string like "45:30" or "1:23:45".
+ */
 fun Long.toDurationString(): String {
     val seconds = (this / 1000) % 60
     val minutes = (this / (1000 * 60)) % 60
     val hours = this / (1000 * 60 * 60)
-    
+
     return when {
         hours > 0 -> "%d:%02d:%02d".format(hours, minutes, seconds)
         else -> "%d:%02d".format(minutes, seconds)
     }
 }
 
-// Pace formatting (min/km)
+/**
+ * Formats a pace value (minutes per kilometer) to a time string.
+ *
+ * @return Formatted string like "5:30" (5 minutes 30 seconds per km).
+ */
 fun Double.toPaceString(): String {
     val minutes = this.toInt()
     val seconds = ((this - minutes) * 60).toInt()
     return "%d:%02d".format(minutes, seconds)
 }
 
-// Cadence validation
+/**
+ * Checks if a cadence value is within a typical running range.
+ *
+ * Normal running cadence is typically 150-180 SPM, with the valid
+ * range extended to 120-220 to accommodate different running styles.
+ *
+ * @return True if cadence is between 120 and 220 SPM.
+ */
 fun Int.isValidCadence(): Boolean {
     return this in 120..220
 }

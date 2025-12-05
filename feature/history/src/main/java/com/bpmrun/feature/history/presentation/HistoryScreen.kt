@@ -2,6 +2,10 @@ package com.bpmrun.feature.history.presentation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -16,11 +20,18 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bpmrun.feature.history.domain.model.HistoricalRun
 import com.bpmrun.feature.history.domain.model.RunStatistics
+import com.bpmrun.core.ui.util.LocalWindowSize
+import com.bpmrun.core.ui.util.WindowWidthSizeClass
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
- * History screen with run history and statistics
+ * History screen displaying past runs and aggregate statistics.
+ *
+ * Shows all-time statistics at the top followed by a scrollable
+ * list of individual run history items with delete capability.
+ *
+ * @param viewModel ViewModel providing state and event handlers.
  */
 @Composable
 fun HistoryScreen(
@@ -34,12 +45,30 @@ fun HistoryScreen(
     )
 }
 
+/**
+ * Stateless content composable for the history screen.
+ *
+ * Automatically adapts to different screen sizes using a responsive grid
+ * that shows 1 column on compact screens, 2 on medium, and 3 on expanded.
+ *
+ * @param state Current UI state.
+ * @param onDeleteRun Callback when a run should be deleted.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryContent(
     state: HistoryState,
     onDeleteRun: (String) -> Unit
 ) {
+    val windowSize = LocalWindowSize.current
+    
+    // Determine grid columns based on window width
+    val columns = when (windowSize.widthSizeClass) {
+        WindowWidthSizeClass.Compact -> 1
+        WindowWidthSizeClass.Medium -> 2
+        WindowWidthSizeClass.Expanded -> 3
+    }
+    
     Scaffold(
         topBar = {
             TopAppBar(
@@ -88,23 +117,31 @@ fun HistoryContent(
             }
             
             else -> {
-                LazyColumn(
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Statistics card
-                    item {
-                        state.statistics?.let { stats ->
-                            StatisticsCard(statistics = stats)
+                    // Statistics card (spans full width)
+                    state.statistics?.let { stats ->
+                        item(span = { GridItemSpan(columns) }) {
+                            StatisticsCard(
+                                statistics = stats,
+                                useCompactLayout = windowSize.shouldUseCompactVerticalLayout
+                            )
+                        }
+                        
+                        item(span = { GridItemSpan(columns) }) {
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                     
-                    // Section header
-                    item {
+                    // Section header (spans full width)
+                    item(span = { GridItemSpan(columns) }) {
                         Text(
                             text = "Recent Runs",
                             style = MaterialTheme.typography.titleLarge,
@@ -113,11 +150,12 @@ fun HistoryContent(
                         )
                     }
                     
-                    // Run items
+                    // Run items in grid
                     items(state.runs, key = { it.id }) { run ->
                         RunHistoryItem(
                             run = run,
-                            onDelete = { onDeleteRun(run.id) }
+                            onDelete = { onDeleteRun(run.id) },
+                            compact = windowSize.shouldUseCompactVerticalLayout
                         )
                     }
                 }
@@ -126,8 +164,20 @@ fun HistoryContent(
     }
 }
 
+/**
+ * Card displaying all-time aggregate statistics.
+ *
+ * Adapts layout based on available space, using a more compact arrangement
+ * when in landscape mode.
+ *
+ * @param statistics The statistics to display.
+ * @param useCompactLayout Whether to use compact styling.
+ */
 @Composable
-fun StatisticsCard(statistics: RunStatistics) {
+fun StatisticsCard(
+    statistics: RunStatistics,
+    useCompactLayout: Boolean = false
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -135,38 +185,59 @@ fun StatisticsCard(statistics: RunStatistics) {
         )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(if (useCompactLayout) 12.dp else 16.dp)
         ) {
             Text(
                 text = "All Time Statistics",
-                style = MaterialTheme.typography.titleLarge,
+                style = if (useCompactLayout) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(if (useCompactLayout) 8.dp else 16.dp))
             
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                StatItem(label = "Runs", value = statistics.totalRuns.toString())
-                StatItem(label = "Distance", value = String.format("%.1f km", statistics.totalDistance))
-                StatItem(label = "Calories", value = statistics.totalCalories.toString())
-            }
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                StatItem(label = "Avg Cadence", value = "${statistics.averageCadence.toInt()} SPM")
-                StatItem(label = "Avg Pace", value = String.format("%.2f min/km", statistics.averagePace))
+            if (useCompactLayout) {
+                // Compact: All stats in one row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    StatItem(label = "Runs", value = statistics.totalRuns.toString())
+                    StatItem(label = "Distance", value = String.format("%.1f km", statistics.totalDistance))
+                    StatItem(label = "Calories", value = statistics.totalCalories.toString())
+                    StatItem(label = "Avg SPM", value = "${statistics.averageCadence.toInt()}")
+                    StatItem(label = "Avg Pace", value = String.format("%.1f", statistics.averagePace))
+                }
+            } else {
+                // Normal: Two rows
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    StatItem(label = "Runs", value = statistics.totalRuns.toString())
+                    StatItem(label = "Distance", value = String.format("%.1f km", statistics.totalDistance))
+                    StatItem(label = "Calories", value = statistics.totalCalories.toString())
+                }
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    StatItem(label = "Avg Cadence", value = "${statistics.averageCadence.toInt()} SPM")
+                    StatItem(label = "Avg Pace", value = String.format("%.2f min/km", statistics.averagePace))
+                }
             }
         }
     }
 }
 
+/**
+ * Individual statistic item showing a label and value.
+ *
+ * @param label Descriptive label for the stat.
+ * @param value Formatted value to display.
+ */
 @Composable
 fun StatItem(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -183,10 +254,21 @@ fun StatItem(label: String, value: String) {
     }
 }
 
+/**
+ * Individual run history item in the list.
+ *
+ * Displays date, distance, duration, cadence, pace, and calories.
+ * Includes delete button. Adapts to compact mode when vertical space is limited.
+ *
+ * @param run The run data to display.
+ * @param onDelete Callback when delete button is clicked.
+ * @param compact Whether to use compact styling.
+ */
 @Composable
 fun RunHistoryItem(
     run: HistoricalRun,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    compact: Boolean = false
 ) {
     Card(
         modifier = Modifier.fillMaxWidth()
@@ -194,33 +276,45 @@ fun RunHistoryItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(if (compact) 12.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = run.startTime.atZone(java.time.ZoneId.systemDefault())
                         .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    RunMetric(label = "Distance", value = String.format("%.2f km", run.distanceKm))
-                    RunMetric(label = "Duration", value = formatDuration(run.duration))
-                    RunMetric(label = "Cadence", value = "${run.averageCadence} SPM")
-                }
-                
-                Spacer(modifier = Modifier.height(4.dp))
-                
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    RunMetric(label = "Pace", value = String.format("%.2f min/km", run.averagePace))
-                    RunMetric(label = "Calories", value = "${run.caloriesBurned}")
+                if (compact) {
+                    // Compact: Single row with key metrics
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        RunMetric(label = "Dist", value = String.format("%.1fkm", run.distanceKm))
+                        RunMetric(label = "Time", value = formatDuration(run.duration))
+                        RunMetric(label = "SPM", value = "${run.averageCadence}")
+                    }
+                } else {
+                    // Normal: Two rows with full labels
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        RunMetric(label = "Distance", value = String.format("%.2f km", run.distanceKm))
+                        RunMetric(label = "Duration", value = formatDuration(run.duration))
+                        RunMetric(label = "Cadence", value = "${run.averageCadence} SPM")
+                    }
+                    
+                    Spacer(modifier = Modifier.height(4.dp))
+                    
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        RunMetric(label = "Pace", value = String.format("%.2f min/km", run.averagePace))
+                        RunMetric(label = "Calories", value = "${run.caloriesBurned}")
+                    }
                 }
             }
             
@@ -235,6 +329,12 @@ fun RunHistoryItem(
     }
 }
 
+/**
+ * Metric display for a single run value.
+ *
+ * @param label Metric name (e.g., "Distance", "Duration").
+ * @param value Formatted value string.
+ */
 @Composable
 fun RunMetric(label: String, value: String) {
     Column {
@@ -251,6 +351,12 @@ fun RunMetric(label: String, value: String) {
     }
 }
 
+/**
+ * Formats duration in milliseconds to a readable time string.
+ *
+ * @param durationMs Duration in milliseconds.
+ * @return Formatted string as "h:mm:ss" or "m:ss".
+ */
 private fun formatDuration(durationMs: Long): String {
     val totalSeconds = durationMs / 1000
     val hours = totalSeconds / 3600

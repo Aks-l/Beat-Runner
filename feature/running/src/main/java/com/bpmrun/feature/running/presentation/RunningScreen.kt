@@ -1,6 +1,8 @@
 package com.bpmrun.feature.running.presentation
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
@@ -16,9 +18,19 @@ import com.bpmrun.core.common.util.toDurationString
 import com.bpmrun.core.common.util.toPaceString
 import com.bpmrun.core.ui.components.CadenceDisplay
 import com.bpmrun.core.ui.components.StatCard
+import com.bpmrun.core.ui.util.LocalWindowSize
 
 /**
- * Main running screen - displays real-time running metrics
+ * Main running screen composable displaying real-time running metrics.
+ *
+ * Observes [RunningScreenState] from [RunningViewModel] and displays:
+ * - Music player controls with tempo matching toggle
+ * - Large cadence display (steps per minute)
+ * - Stats grid (time, distance, pace, calories)
+ * - Start/pause/stop controls
+ *
+ * @param viewModel The ViewModel providing state and event handlers.
+ * @param onNavigateToSummary Callback when run completes to show summary screen.
  */
 @Composable
 fun RunningScreen(
@@ -39,8 +51,69 @@ fun RunningScreen(
     )
 }
 
+/**
+ * Stateless content composable for the running screen.
+ *
+ * Receives all data and callbacks as parameters for better testability
+ * and preview support. This is the pure UI layer with no side effects.
+ * Automatically adapts to landscape and portrait orientations.
+ *
+ * @param state Current UI state from the ViewModel.
+ * @param onStartClick Callback when start button is clicked.
+ * @param onStopClick Callback when stop button is clicked.
+ * @param onPauseClick Callback when pause/resume button is clicked.
+ * @param onToggleTempoMatch Callback when tempo match toggle is changed.
+ * @param onPlayPauseMusic Callback for music play/pause control.
+ * @param onSkipNext Callback for next track button.
+ * @param onSkipPrevious Callback for previous track button.
+ */
 @Composable
 fun RunningContent(
+    state: RunningScreenState,
+    onStartClick: () -> Unit,
+    onStopClick: () -> Unit,
+    onPauseClick: () -> Unit,
+    onToggleTempoMatch: () -> Unit,
+    onPlayPauseMusic: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit
+) {
+    val windowSize = LocalWindowSize.current
+    
+    if (windowSize.shouldUseSideBySideLayout) {
+        // Landscape layout: side-by-side with cadence on left, controls on right
+        RunningContentLandscape(
+            state = state,
+            onStartClick = onStartClick,
+            onStopClick = onStopClick,
+            onPauseClick = onPauseClick,
+            onToggleTempoMatch = onToggleTempoMatch,
+            onPlayPauseMusic = onPlayPauseMusic,
+            onSkipNext = onSkipNext,
+            onSkipPrevious = onSkipPrevious
+        )
+    } else {
+        // Portrait layout: vertical stacking
+        RunningContentPortrait(
+            state = state,
+            onStartClick = onStartClick,
+            onStopClick = onStopClick,
+            onPauseClick = onPauseClick,
+            onToggleTempoMatch = onToggleTempoMatch,
+            onPlayPauseMusic = onPlayPauseMusic,
+            onSkipNext = onSkipNext,
+            onSkipPrevious = onSkipPrevious
+        )
+    }
+}
+
+/**
+ * Portrait layout for the running screen.
+ *
+ * Displays content in a vertical arrangement optimized for portrait orientation.
+ */
+@Composable
+private fun RunningContentPortrait(
     state: RunningScreenState,
     onStartClick: () -> Unit,
     onStopClick: () -> Unit,
@@ -58,107 +131,13 @@ fun RunningContent(
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
         // Music info
-        if (state.currentTrack != null) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = state.currentTrack,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    
-                    // Tempo match toggle
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "Match Tempo",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                        )
-                        Switch(
-                            checked = state.isTempoMatchEnabled,
-                            onCheckedChange = { onToggleTempoMatch() }
-                        )
-                    }
-                    
-                    Text(
-                        text = "Tempo: ${(state.currentTempo * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                    )
-                    
-                    // Progress bar
-                    if (state.trackDuration > 0) {
-                        val progress = (state.trackPosition.toFloat() / state.trackDuration.toFloat()).coerceIn(0f, 1f)
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            LinearProgressIndicator(
-                                progress = progress,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(
-                                text = "${(progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
-                                modifier = Modifier.align(Alignment.CenterHorizontally)
-                            )
-                        }
-                    }
-                    
-                    // Music controls
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Previous button
-                        FilledTonalButton(
-                            onClick = onSkipPrevious,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("◀◀")
-                        }
-                        
-                        Spacer(modifier = Modifier.width(8.dp))
-                        
-                        // Play/Pause button
-                        FilledTonalButton(
-                            onClick = onPlayPauseMusic,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(if (state.isPlaying) "⏸" else "▶")
-                        }
-                        
-                        Spacer(modifier = Modifier.width(8.dp))
-                        
-                        // Next button
-                        FilledTonalButton(
-                            onClick = onSkipNext,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("▶▶")
-                        }
-                    }
-                }
-            }
-        } else {
-            Text(
-                text = "No music loaded",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-            )
-        }
+        MusicInfoCard(
+            state = state,
+            onToggleTempoMatch = onToggleTempoMatch,
+            onPlayPauseMusic = onPlayPauseMusic,
+            onSkipNext = onSkipNext,
+            onSkipPrevious = onSkipPrevious
+        )
         
         // Large cadence display
         CadenceDisplay(
@@ -167,70 +146,315 @@ fun RunningContent(
         )
         
         // Statistics grid
+        StatsGrid(state = state)
+        
+        // Control buttons
+        RunControlButtons(
+            state = state,
+            onStartClick = onStartClick,
+            onStopClick = onStopClick,
+            onPauseClick = onPauseClick
+        )
+    }
+}
+
+/**
+ * Landscape layout for the running screen.
+ *
+ * Displays cadence prominently on the left side, with music controls,
+ * stats, and run controls in a scrollable column on the right.
+ * Optimized for horizontal space usage.
+ */
+@Composable
+private fun RunningContentLandscape(
+    state: RunningScreenState,
+    onStartClick: () -> Unit,
+    onStopClick: () -> Unit,
+    onPauseClick: () -> Unit,
+    onToggleTempoMatch: () -> Unit,
+    onPlayPauseMusic: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Left side: Cadence display (takes more prominence in landscape)
+        Column(
+            modifier = Modifier
+                .weight(0.4f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            CadenceDisplay(
+                cadence = state.cadence,
+                modifier = Modifier.fillMaxWidth(),
+                compact = true
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Run controls directly under cadence in landscape
+            RunControlButtons(
+                state = state,
+                onStartClick = onStartClick,
+                onStopClick = onStopClick,
+                onPauseClick = onPauseClick,
+                compact = true
+            )
+        }
+        
+        // Right side: Music + Stats (scrollable)
+        Column(
+            modifier = Modifier
+                .weight(0.6f)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Music info (compact)
+            MusicInfoCard(
+                state = state,
+                onToggleTempoMatch = onToggleTempoMatch,
+                onPlayPauseMusic = onPlayPauseMusic,
+                onSkipNext = onSkipNext,
+                onSkipPrevious = onSkipPrevious,
+                compact = true
+            )
+            
+            // Stats in a 2x2 grid
+            StatsGrid(state = state, compact = true)
+        }
+    }
+}
+
+/**
+ * Music information card with player controls.
+ *
+ * @param state Current UI state.
+ * @param onToggleTempoMatch Callback for tempo match toggle.
+ * @param onPlayPauseMusic Callback for play/pause.
+ * @param onSkipNext Callback for next track.
+ * @param onSkipPrevious Callback for previous track.
+ * @param compact Whether to use compact styling.
+ */
+@Composable
+private fun MusicInfoCard(
+    state: RunningScreenState,
+    onToggleTempoMatch: () -> Unit,
+    onPlayPauseMusic: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    compact: Boolean = false
+) {
+    if (state.currentTrack != null) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(if (compact) 12.dp else 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
+            ) {
+                Text(
+                    text = state.currentTrack,
+                    style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
+                )
+                
+                // Tempo match toggle
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Match Tempo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                    )
+                    Switch(
+                        checked = state.isTempoMatchEnabled,
+                        onCheckedChange = { onToggleTempoMatch() }
+                    )
+                }
+                
+                Text(
+                    text = "Tempo: ${(state.currentTempo * 100).toInt()}%",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                )
+                
+                // Progress bar
+                if (state.trackDuration > 0) {
+                    val progress = (state.trackPosition.toFloat() / state.trackDuration.toFloat()).coerceIn(0f, 1f)
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = "${(progress * 100).toInt()}%",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+                    }
+                }
+                
+                // Music controls
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilledTonalButton(
+                        onClick = onSkipPrevious,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text("◀◀")
+                    }
+                    
+                    Spacer(modifier = Modifier.width(4.dp))
+                    
+                    FilledTonalButton(
+                        onClick = onPlayPauseMusic,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(if (state.isPlaying) "⏸" else "▶")
+                    }
+                    
+                    Spacer(modifier = Modifier.width(4.dp))
+                    
+                    FilledTonalButton(
+                        onClick = onSkipNext,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text("▶▶")
+                    }
+                }
+            }
+        }
+    } else {
+        Text(
+            text = "No music loaded",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        )
+    }
+}
+
+/**
+ * Statistics grid showing time, distance, pace, and calories.
+ *
+ * @param state Current UI state.
+ * @param compact Whether to use compact styling.
+ */
+@Composable
+private fun StatsGrid(
+    state: RunningScreenState,
+    compact: Boolean = false
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
         ) {
             StatCard(
                 label = "Time",
                 value = state.duration.toDurationString(),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                compact = compact
             )
             StatCard(
                 label = "Distance",
                 value = state.distance.toDistanceString(),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                compact = compact
             )
         }
         
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
         ) {
             StatCard(
                 label = "Pace",
                 value = if (state.pace > 0) state.pace.toPaceString() else "--:--",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                compact = compact
             )
             StatCard(
                 label = "Calories",
                 value = "${state.caloriesBurned}",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                compact = compact
             )
         }
-        
-        // Control buttons
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (!state.isRunning) {
+    }
+}
+
+/**
+ * Run control buttons (start/pause/stop).
+ *
+ * @param state Current UI state.
+ * @param onStartClick Callback for start button.
+ * @param onStopClick Callback for stop button.
+ * @param onPauseClick Callback for pause button.
+ * @param compact Whether to use compact styling.
+ */
+@Composable
+private fun RunControlButtons(
+    state: RunningScreenState,
+    onStartClick: () -> Unit,
+    onStopClick: () -> Unit,
+    onPauseClick: () -> Unit,
+    compact: Boolean = false
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        if (!state.isRunning) {
+            Button(
+                onClick = onStartClick,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !state.isLoading
+            ) {
+                Text(if (state.isLoading) "Starting..." else "Start Run")
+            }
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Button(
-                    onClick = onStartClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.isLoading
+                    onClick = onPauseClick,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(if (state.isLoading) "Starting..." else "Start Run")
+                    Text(if (state.isPaused) "Resume" else "Pause")
                 }
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Button(
+                    onClick = onStopClick,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
                 ) {
-                    Button(
-                        onClick = onPauseClick,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(if (state.isPaused) "Resume" else "Pause")
-                    }
-                    Button(
-                        onClick = onStopClick,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Text("Stop")
-                    }
+                    Text("Stop")
                 }
             }
         }

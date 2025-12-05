@@ -7,6 +7,12 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
+/**
+ * Dark color scheme for BPM Run.
+ *
+ * Uses electric blue as primary and neon green as secondary,
+ * with dark backgrounds for reduced eye strain during runs.
+ */
 private val DarkColorScheme = darkColorScheme(
     primary = ElectricBlue,
     onPrimary = Color.White,
@@ -26,6 +32,12 @@ private val DarkColorScheme = darkColorScheme(
     onError = Color.Black
 )
 
+/**
+ * Light color scheme for BPM Run.
+ *
+ * Uses the same primary and secondary colors with light backgrounds
+ * for daytime use.
+ */
 private val LightColorScheme = lightColorScheme(
     primary = ElectricBlue,
     onPrimary = Color.White,
@@ -43,6 +55,15 @@ private val LightColorScheme = lightColorScheme(
     onSurfaceVariant = Color.Black
 )
 
+/**
+ * Main theme composable for the BPM Run app.
+ *
+ * Applies the appropriate color scheme based on system dark mode setting
+ * and configures Material 3 theming with custom typography.
+ *
+ * @param darkTheme Whether to use dark theme. Defaults to system setting.
+ * @param content The composable content to theme.
+ */
 @Composable
 fun BpmRunTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

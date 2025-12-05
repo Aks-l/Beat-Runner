@@ -6,6 +6,18 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/**
+ * Typography configuration for the BPM Run app.
+ *
+ * Customizes Material 3 typography scales with appropriate font sizes
+ * and weights for the running app UI. Uses default system font family.
+ *
+ * Key styles:
+ * - displayLarge: Used for large cadence numbers
+ * - headlineMedium: Used for stat values
+ * - bodyLarge/bodyMedium: Used for descriptions and labels
+ * - labelLarge: Used for small labels like "SPM"
+ */
 val BpmRunTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.Default,

@@ -12,6 +12,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * ViewModel for the music selection screen.
+ *
+ * Manages loading and filtering of the device's music library.
+ * Tracks can be searched by title, artist, or album.
+ *
+ * @property musicRepository Repository for accessing music tracks.
+ *
+ * @see MusicSelectionState
+ * @see MusicTrack
+ */
 @HiltViewModel
 class MusicSelectionViewModel @Inject constructor(
     private val musicRepository: MusicRepository
@@ -77,6 +88,16 @@ class MusicSelectionViewModel @Inject constructor(
     }
 }
 
+/**
+ * UI state for the music selection screen.
+ *
+ * @property isLoading Whether tracks are being loaded.
+ * @property tracks Complete list of available tracks.
+ * @property filteredTracks Tracks matching the current search query.
+ * @property selectedTrack Currently selected track, or null.
+ * @property searchQuery Current search query string.
+ * @property errorMessage Error message to display, or null.
+ */
 data class MusicSelectionState(
     val isLoading: Boolean = false,
     val tracks: List<MusicTrack> = emptyList(),

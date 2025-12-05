@@ -15,6 +15,17 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Implementation of [MusicRepository] using Android MediaStore.
+ *
+ * Queries the device's music library via ContentResolver and MediaStore APIs.
+ * Favorites and recent tracks are not yet implemented (return empty lists).
+ *
+ * @property context Application context for ContentResolver access.
+ *
+ * @see MusicRepository
+ * @see MusicTrack
+ */
 @Singleton
 class MusicRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context
