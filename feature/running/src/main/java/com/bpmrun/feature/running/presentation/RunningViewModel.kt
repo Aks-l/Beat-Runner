@@ -10,6 +10,7 @@ import com.bpmrun.feature.running.domain.model.SessionSummary
 import com.bpmrun.feature.running.domain.usecase.StartRunUseCase
 import com.bpmrun.feature.running.domain.usecase.StopRunUseCase
 import com.bpmrun.feature.running.service.RunningService
+import com.bpmrun.core.common.util.calculateCalories
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -55,6 +56,9 @@ class RunningViewModel @Inject constructor(
     private var pausedDuration: Long = 0 // Track total paused time
     private var targetTempo: Float = 1.0f // Target tempo to smoothly transition to
     private var currentSmoothedTempo: Float = 1.0f // Current smoothed tempo value
+    private var lastDistance: Double = 0.0 // Track last distance to detect movement
+    private var lastCalorieUpdateTime: Long = 0L // Track when we last updated calories
+    private var smoothedPace: Double = 0.0 // Smoothed pace for stable calorie calculation
     
     // Configuration for tempo matching
     private val minTempo = 0.5f // Minimum tempo (50% speed) TODO: make configurable
@@ -68,6 +72,8 @@ class RunningViewModel @Inject constructor(
         observeLocation()
         startTimer()
         startTempoSmoother()
+        startPaceUpdater()
+        startCalorieUpdater()
     }
     
     private fun observeCadence() {
@@ -102,28 +108,45 @@ class RunningViewModel @Inject constructor(
         locationTracker.getLocationFlow()
             .catch { exception ->
                 Log.e("RunningViewModel", "Location flow error: ${exception.message}", exception)
-                Log.e("RunningViewModel", "Exception stack trace:", exception)
+                
+                when (exception) {
+                    is SecurityException -> {
+                        Log.e("RunningViewModel", "Location permission not granted")
+                        _state.update { it.copy(
+                            errorMessage = "Location permission required. Please enable in Settings."
+                        )}
+                    }
+                    else -> {
+                        Log.e("RunningViewModel", "Location tracking error: ${exception.message}")
+                        _state.update { it.copy(
+                            errorMessage = "Location tracking unavailable"
+                        )}
+                    }
+                }
             }
             .onEach { locationData ->
                 Log.d("RunningViewModel", "Location flow onEach - Received location data")
                 
-                // Get the LocationTrackerImpl instance to access distance/pace methods
+                // Clear any previous error
+                if (_state.value.errorMessage != null) {
+                    _state.update { it.copy(errorMessage = null) }
+                }
+                
+                // Get the LocationTrackerImpl instance to access distance
                 val tracker = locationTracker as? com.bpmrun.core.sensors.location.LocationTrackerImpl
                 
                 val distance = tracker?.getTotalDistance() ?: 0.0
-                val pace = tracker?.getCurrentPace(_state.value.duration) ?: 0.0
                 
                 _state.update { currentState ->
                     currentState.copy(
                         distance = distance,
-                        pace = pace,
                         latitude = locationData.latitude,
                         longitude = locationData.longitude,
                         locationAccuracy = locationData.accuracy
                     )
                 }
                 
-                Log.d("RunningViewModel", "Location update - distance: ${distance}m, pace: ${pace} min/km, lat: ${locationData.latitude}, lng: ${locationData.longitude}")
+                Log.d("RunningViewModel", "Location update - distance: ${distance}m, lat: ${locationData.latitude}, lng: ${locationData.longitude}")
             }
             .launchIn(viewModelScope)
         
@@ -210,10 +233,104 @@ class RunningViewModel @Inject constructor(
                 if (currentState.isRunning && !currentState.isPaused && currentState.sessionStartTime > 0) {
                     val elapsedMillis = System.currentTimeMillis() - currentState.sessionStartTime - pausedDuration
                     
-                    Log.d("RunningViewModel", "Timer update - elapsed: ${elapsedMillis / 1000} seconds, isRunning: ${currentState.isRunning}, isPaused: ${currentState.isPaused}")
+                    Log.d("RunningViewModel", "Timer update - elapsed: ${elapsedMillis / 1000} seconds")
                     
-                    // Store duration in MILLISECONDS (toDurationString expects milliseconds)
+                    // Just update duration
                     _state.update { it.copy(duration = elapsedMillis) }
+                }
+            }
+        }
+    }
+    
+    /**
+     * Updates calories every 5 seconds based on recent movement
+     */
+    private fun startCalorieUpdater() {
+        viewModelScope.launch {
+            while (true) {
+                delay(5000) // Update every 5 seconds
+                
+                val currentState = _state.value
+                if (currentState.isRunning && !currentState.isPaused) {
+                    // Check if distance increased in last 5 seconds
+                    val isMoving = currentState.distance > lastDistance
+                    lastDistance = currentState.distance
+                    
+                    // Initialize last update time if first iteration
+                    if (lastCalorieUpdateTime == 0L) {
+                        lastCalorieUpdateTime = System.currentTimeMillis()
+                    }
+                    
+                    val calories = if (isMoving) {
+                        // Get current instantaneous pace
+                        val tracker = locationTracker as? com.bpmrun.core.sensors.location.LocationTrackerImpl
+                        val currentInstantaneousPace = tracker?.getCurrentInstantaneousPace() ?: 0.0
+                        
+                        Log.d("RunningViewModel", "CalorieUpdater - isMoving: $isMoving, instantPace: $currentInstantaneousPace, distance: ${currentState.distance}")
+                        
+                        if (currentInstantaneousPace > 0) {
+                            // Smooth the pace to avoid wild fluctuations (exponential moving average)
+                            smoothedPace = if (smoothedPace == 0.0) {
+                                currentInstantaneousPace // First value
+                            } else {
+                                // 30% new value, 70% old value for smooth transitions
+                                (currentInstantaneousPace * 0.3) + (smoothedPace * 0.7)
+                            }
+                            
+                            // Calculate time elapsed since last calorie update (in milliseconds)
+                            val now = System.currentTimeMillis()
+                            val timeSinceLastUpdate = now - lastCalorieUpdateTime
+                            lastCalorieUpdateTime = now
+                            
+                            // Calculate calorie increment for this 5-second period
+                            val calorieIncrement = calculateCalories(
+                                pace = smoothedPace,
+                                durationMillis = timeSinceLastUpdate, // 5 seconds
+                                weightKg = 70.0
+                            )
+                            
+                            // Cap maximum increment (max 5.0 kcal per 5 seconds = 1 kcal/sec)
+                            val cappedIncrement = calorieIncrement.coerceAtMost(5.0)
+                            
+                            Log.d("RunningViewModel", "Calorie increment: +${String.format("%.2f", cappedIncrement)} (smoothed pace: ${String.format("%.1f", smoothedPace)} min/km, time: ${timeSinceLastUpdate}ms)")
+                            
+                            currentState.caloriesBurned + cappedIncrement
+                        } else {
+                            Log.d("RunningViewModel", "No pace data available")
+                            currentState.caloriesBurned
+                        }
+                    } else {
+                        // Not moving - keep current calories, don't accumulate
+                        lastCalorieUpdateTime = System.currentTimeMillis() // Update time to avoid large jump when resuming
+                        Log.d("RunningViewModel", "Not moving - no calorie increment")
+                        currentState.caloriesBurned
+                    }
+                    
+                    _state.update { it.copy(caloriesBurned = calories) }
+                }
+            }
+        }
+    }
+    
+    /**
+     * Updates pace every 2 seconds based on total distance and duration
+     * Pace includes all time (including breaks) - true average pace
+     */
+    private fun startPaceUpdater() {
+        viewModelScope.launch {
+            while (true) {
+                delay(2000) // Update every 2 seconds
+                
+                val currentState = _state.value
+                if (currentState.isRunning && !currentState.isPaused) {
+                    val tracker = locationTracker as? com.bpmrun.core.sensors.location.LocationTrackerImpl
+                    val averagePace = tracker?.getCurrentPace(currentState.duration) ?: 0.0
+                    val instantaneousPace = tracker?.getCurrentInstantaneousPace() ?: 0.0
+                    
+                    _state.update { it.copy(
+                        pace = averagePace,
+                        currentPace = instantaneousPace
+                    ) }
                 }
             }
         }
@@ -327,11 +444,17 @@ class RunningViewModel @Inject constructor(
                         
                         Log.d("RunningViewModel", "Run started - sessionId: ${result.data.id}, startTime: $startTime")
                         
+                        // Reset distance tracking
+                        lastDistance = 0.0
+                        lastCalorieUpdateTime = 0L
+                        smoothedPace = 0.0
+                        
                         _state.update {
                             it.copy(
                                 isLoading = false,
                                 isRunning = true,
-                                sessionStartTime = startTime
+                                sessionStartTime = startTime,
+                                caloriesBurned = 0.0 // Reset calories visually when starting new run
                             )
                         }
                     }
@@ -372,10 +495,22 @@ class RunningViewModel @Inject constructor(
                         _state.update { it.copy(
                             isLoading = false,
                             isRunning = false,
-                            sessionStartTime = 0
+                            sessionStartTime = 0,
+                            // Reset all values visually when run is stopped
+                            distance = 0.0,
+                            duration = 0,
+                            pace = 0.0,
+                            currentPace = 0.0,
+                            caloriesBurned = 0.0,
+                            cadence = 0,
+                            stepCount = 0,
+                            maxCadence = 0
                         )}
-                        // Reset paused duration for next run
+                        // Reset tracking variables for next run
                         pausedDuration = 0
+                        lastDistance = 0.0
+                        lastCalorieUpdateTime = 0L
+                        smoothedPace = 0.0
                     }
                     is com.bpmrun.core.common.result.Result.Error -> {
                         _state.update { it.copy(isLoading = false) }
@@ -405,6 +540,10 @@ class RunningViewModel @Inject constructor(
             locationTracker.startTracking() // Resume tracking distance
             RunningService.resumeService(application)
         }
+    }
+    
+    fun togglePaceDisplay() {
+        _state.update { it.copy(showAveragePace = !it.showAveragePace) }
     }
     
     fun loadMusic(uri: android.net.Uri) {
@@ -482,8 +621,9 @@ data class RunningScreenState(
     val maxCadence: Int = 0,
     val distance: Double = 0.0,
     val duration: Long = 0,
-    val pace: Double = 0.0,
-    val caloriesBurned: Int = 0,
+    val pace: Double = 0.0, // Average pace for entire run
+    val currentPace: Double = 0.0, // Current instantaneous pace (last 30 seconds)
+    val caloriesBurned: Double = 0.0, // Calories burned (accumulated as double for precision)
     val sessionStartTime: Long = 0,
     val pauseStartTime: Long = 0, // Track when pause started
     val currentTrack: String? = null,
@@ -495,5 +635,7 @@ data class RunningScreenState(
     val isPlaying: Boolean = false, // Whether music is currently playing
     val latitude: Double? = null, // Current latitude
     val longitude: Double? = null, // Current longitude
-    val locationAccuracy: Float? = null // Location accuracy in meters
+    val locationAccuracy: Float? = null, // Location accuracy in meters
+    val errorMessage: String? = null, // Error message to display to user
+    val showAveragePace: Boolean = true // Toggle between average and current pace display
 )

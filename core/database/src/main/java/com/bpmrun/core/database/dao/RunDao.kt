@@ -97,7 +97,7 @@ interface RunDao {
         durationMillis: Long,
         averageCadence: Int,
         maxCadence: Int,
-        caloriesBurned: Int
+        caloriesBurned: Double
     )
 
     /**
