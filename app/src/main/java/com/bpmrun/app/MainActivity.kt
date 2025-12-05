@@ -16,6 +16,17 @@ import com.bpmrun.app.navigation.BpmRunNavGraph
 import com.bpmrun.core.ui.theme.BpmRunTheme
 import dagger.hilt.android.AndroidEntryPoint
 
+/**
+ * Main activity and entry point for the BPM Run app.
+ *
+ * Handles permission requests on startup and hosts the Compose UI.
+ * Annotated with [@AndroidEntryPoint] for Hilt injection.
+ *
+ * Requested permissions:
+ * - ACTIVITY_RECOGNITION: For step detection (Android Q+)
+ * - POST_NOTIFICATIONS: For foreground service notification (Android 13+)
+ * - READ_EXTERNAL_STORAGE / READ_MEDIA_AUDIO: For music library access
+ */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     

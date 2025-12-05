@@ -9,6 +9,15 @@ import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 import javax.inject.Inject
 
+/**
+ * Application class for BPM Run.
+ *
+ * Annotated with [@HiltAndroidApp] to enable Hilt dependency injection.
+ * Initializes Timber logging in debug builds and sets up lifecycle observers
+ * for proper audio resource cleanup.
+ *
+ * @see AudioEngine
+ */
 @HiltAndroidApp
 class BpmRunApplication : Application() {
     
