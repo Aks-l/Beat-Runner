@@ -3,8 +3,6 @@ package com.bpmrun.feature.running.presentation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +16,8 @@ import com.bpmrun.core.common.util.toDurationString
 import com.bpmrun.core.common.util.toPaceString
 import com.bpmrun.core.ui.components.CadenceDisplay
 import com.bpmrun.core.ui.components.StatCard
+import com.bpmrun.core.ui.components.TempoMode
+import com.bpmrun.core.ui.components.TempoModeSelector
 import com.bpmrun.core.ui.util.LocalWindowSize
 
 /**
@@ -48,7 +48,9 @@ fun RunningScreen(
         onPlayPauseMusic = viewModel::playPauseMusic,
         onSkipNext = viewModel::skipToNext,
         onSkipPrevious = viewModel::skipToPrevious,
-        onTogglePaceDisplay = viewModel::togglePaceDisplay
+        onTogglePaceDisplay = viewModel::togglePaceDisplay,
+        onToggleTempoMode = viewModel::toggleTempoMode,
+        onSetTargetBpm = viewModel::setTargetBpm
     )
 }
 
@@ -67,6 +69,8 @@ fun RunningScreen(
  * @param onPlayPauseMusic Callback for music play/pause control.
  * @param onSkipNext Callback for next track button.
  * @param onSkipPrevious Callback for previous track button.
+ * @param onToggleTempoMode Callback to toggle between Auto and Manual tempo modes.
+ * @param onSetTargetBpm Callback to set the target BPM in Manual mode.
  */
 @Composable
 fun RunningContent(
@@ -78,7 +82,9 @@ fun RunningContent(
     onPlayPauseMusic: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
-    onTogglePaceDisplay: () -> Unit
+    onTogglePaceDisplay: () -> Unit,
+    onToggleTempoMode: () -> Unit,
+    onSetTargetBpm: (Int) -> Unit
 ) {
     val windowSize = LocalWindowSize.current
     
@@ -93,7 +99,9 @@ fun RunningContent(
             onPlayPauseMusic = onPlayPauseMusic,
             onSkipNext = onSkipNext,
             onSkipPrevious = onSkipPrevious,
-            onTogglePaceDisplay = onTogglePaceDisplay
+            onTogglePaceDisplay = onTogglePaceDisplay,
+            onToggleTempoMode = onToggleTempoMode,
+            onSetTargetBpm = onSetTargetBpm
         )
     } else {
         // Portrait layout: vertical stacking
@@ -106,7 +114,9 @@ fun RunningContent(
             onPlayPauseMusic = onPlayPauseMusic,
             onSkipNext = onSkipNext,
             onSkipPrevious = onSkipPrevious,
-            onTogglePaceDisplay = onTogglePaceDisplay
+            onTogglePaceDisplay = onTogglePaceDisplay,
+            onToggleTempoMode = onToggleTempoMode,
+            onSetTargetBpm = onSetTargetBpm
         )
     }
 }
@@ -126,7 +136,9 @@ private fun RunningContentPortrait(
     onPlayPauseMusic: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
-    onTogglePaceDisplay: () -> Unit
+    onTogglePaceDisplay: () -> Unit,
+    onToggleTempoMode: () -> Unit,
+    onSetTargetBpm: (Int) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -152,13 +164,15 @@ private fun RunningContentPortrait(
             }
         }
         
-        // Music info
+        // Music info with tempo controls
         MusicInfoCard(
             state = state,
             onToggleTempoMatch = onToggleTempoMatch,
             onPlayPauseMusic = onPlayPauseMusic,
             onSkipNext = onSkipNext,
-            onSkipPrevious = onSkipPrevious
+            onSkipPrevious = onSkipPrevious,
+            onToggleTempoMode = onToggleTempoMode,
+            onSetTargetBpm = onSetTargetBpm
         )
         
         // Large cadence display
@@ -197,7 +211,9 @@ private fun RunningContentLandscape(
     onPlayPauseMusic: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
-    onTogglePaceDisplay: () -> Unit
+    onTogglePaceDisplay: () -> Unit,
+    onToggleTempoMode: () -> Unit,
+    onSetTargetBpm: (Int) -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -239,13 +255,15 @@ private fun RunningContentLandscape(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Music info (compact)
+            // Music info with tempo controls (compact)
             MusicInfoCard(
                 state = state,
                 onToggleTempoMatch = onToggleTempoMatch,
                 onPlayPauseMusic = onPlayPauseMusic,
                 onSkipNext = onSkipNext,
                 onSkipPrevious = onSkipPrevious,
+                onToggleTempoMode = onToggleTempoMode,
+                onSetTargetBpm = onSetTargetBpm,
                 compact = true
             )
             
@@ -256,13 +274,15 @@ private fun RunningContentLandscape(
 }
 
 /**
- * Music information card with player controls.
+ * Music information card with player controls and tempo mode selection.
  *
  * @param state Current UI state.
  * @param onToggleTempoMatch Callback for tempo match toggle.
  * @param onPlayPauseMusic Callback for play/pause.
  * @param onSkipNext Callback for next track.
  * @param onSkipPrevious Callback for previous track.
+ * @param onToggleTempoMode Callback to toggle between Auto and Manual modes.
+ * @param onSetTargetBpm Callback to set target BPM in Manual mode.
  * @param compact Whether to use compact styling.
  */
 @Composable
@@ -272,20 +292,23 @@ private fun MusicInfoCard(
     onPlayPauseMusic: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
+    onToggleTempoMode: () -> Unit,
+    onSetTargetBpm: (Int) -> Unit,
     compact: Boolean = false
 ) {
-    if (state.currentTrack != null) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(if (compact) 12.dp else 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(if (compact) 12.dp else 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
-            ) {
+            // Track info (or "No music" message)
+            if (state.currentTrack != null) {
                 Text(
                     text = state.currentTrack,
                     style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
@@ -299,29 +322,39 @@ private fun MusicInfoCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-                
-                // Tempo match toggle
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Match Tempo",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                    )
-                    Switch(
-                        checked = state.isTempoMatchEnabled,
-                        onCheckedChange = { onToggleTempoMatch() }
-                    )
-                }
-                
+            } else {
                 Text(
-                    text = "Tempo: ${(state.currentTempo * 100).toInt()}%",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                    text = "No music loaded",
+                    style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
                 )
-                
+                Text(
+                    text = "Go to Music tab to select a track",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f)
+                )
+            }
+            
+            // Tempo Mode Toggle (Auto/Manual) - always visible
+            TempoModeSelector(
+                tempoMode = state.tempoMode,
+                targetBpm = state.targetBpm,
+                isTempoMatchEnabled = state.isTempoMatchEnabled,
+                onToggleTempoMode = onToggleTempoMode,
+                onToggleTempoMatch = onToggleTempoMatch,
+                onSetTargetBpm = onSetTargetBpm,
+                compact = compact
+            )
+            
+            // Tempo percentage display
+            Text(
+                text = "Tempo: ${(state.currentTempo * 100).toInt()}%",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+            )
+            
+            // Only show progress and controls if music is loaded
+            if (state.currentTrack != null) {
                 // Progress bar
                 if (state.trackDuration > 0) {
                     val progress = (state.trackPosition.toFloat() / state.trackDuration.toFloat()).coerceIn(0f, 1f)
@@ -377,12 +410,6 @@ private fun MusicInfoCard(
                 }
             }
         }
-    } else {
-        Text(
-            text = "No music loaded",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-        )
     }
 }
 
