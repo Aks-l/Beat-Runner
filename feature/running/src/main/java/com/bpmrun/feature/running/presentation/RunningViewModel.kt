@@ -58,7 +58,7 @@ class RunningViewModel @Inject constructor(
     // Configuration for tempo matching
     private val minTempo = 0.5f // Minimum tempo (50% speed) TODO: make configurable
     private val maxTempo = 1.2f // Maximum tempo (120% speed) TODO: make configurable
-    private val defaultTempoWhenStopped = 0.5f // Tempo when cadence = 0 (50% speed)
+    private val minCadenceForTempoSync = 40 // Don't adjust tempo below this cadence
     
     init {
         observeCadence()
@@ -78,17 +78,11 @@ class RunningViewModel @Inject constructor(
                         maxCadence = maxOf(currentState.maxCadence, cadenceData.cadence)
                     )
                 }
-                
-                // Automatically sync music tempo to cadence if running
-                if (_state.value.isRunning && !_state.value.isPaused) {
-                    if (cadenceData.cadence > 0) {
-                        syncMusicToCadence(cadenceData.cadence)
-                    } else {
-                        // When stopped/walking slowly, drop to minimum tempo instead of full speed
-                        if (_state.value.isTempoMatchEnabled) {
-                            targetTempo = defaultTempoWhenStopped
-                        }
-                    }
+
+                // If running and tempo match enabled, sync music tempo to cadence
+                if (_state.value.isRunning && !_state.value.isPaused && 
+                    _state.value.isTempoMatchEnabled && cadenceData.cadence >= minCadenceForTempoSync) {
+                    syncMusicToCadence(cadenceData.cadence)
                 }
             }
             .launchIn(viewModelScope)
@@ -213,19 +207,12 @@ class RunningViewModel @Inject constructor(
         
         if (newValue) {
             // Enabling tempo match
-            if (_state.value.cadence > 0) {
+            if (_state.value.cadence >= minCadenceForTempoSync) {
                 // If running, sync to current cadence
                 syncMusicToCadence(_state.value.cadence)
-            } else {
-                // If stopped (cadence = 0), set to minimum tempo
-                targetTempo = defaultTempoWhenStopped
-                currentSmoothedTempo = defaultTempoWhenStopped
-                audioEngine.setTempo(defaultTempoWhenStopped)
-                
-                Log.d("RunningViewModel", "Setting tempo to default (stopped): $defaultTempoWhenStopped")
-                
-                _state.update { it.copy(currentTempo = defaultTempoWhenStopped) }
             }
+            // If not running, keep current tempo, syncs on restart
+            Log.d("RunningViewModel", "Tempo match enabled, current tempo: ${_state.value.currentTempo}")
         } else {
             // Disabling tempo match - reset to normal speed
             targetTempo = 1.0f
