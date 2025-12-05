@@ -40,6 +40,7 @@ class CadenceDetectorImpl @Inject constructor(
     private val stepDetectorSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
     private val stepCounterSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
     private val accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val gyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
     
     private val _cadenceFlow = MutableStateFlow(CadenceData(0, 0, 0f))
     
@@ -69,6 +70,15 @@ class CadenceDetectorImpl @Inject constructor(
     
     /** Minimum time between steps (200ms = max 300 SPM). */
     private val minStepInterval = 200L       // Minimum 200ms between steps (max 300 SPM)
+    
+    /** Gyroscope readings for rotation-based step detection */
+    private val gyroHistory = ArrayDeque<Float>(10)
+    
+    /** Last gyroscope magnitude for peak detection */
+    private var lastGyroMagnitude = 0f
+    
+    /** Gyroscope threshold for step detection (rad/s) */
+    private val gyroThreshold = 1.5f
 
     override fun startDetection() {
         if (isDetecting) return
@@ -77,7 +87,7 @@ class CadenceDetectorImpl @Inject constructor(
         when {
             stepDetectorSensor != null -> useStepDetector()
             stepCounterSensor != null -> useStepCounter()
-            accelSensor != null -> useAccelerometer()
+            accelSensor != null -> useAccelerometerWithGyro()
             else -> throw SensorNotAvailableException()
         }
     }
@@ -95,14 +105,29 @@ class CadenceDetectorImpl @Inject constructor(
         lastAccelMagnitude = 0f
         lastStepTime = 0L
         accelHistory.clear()
+        
+        // Reset gyroscope state
+        gyroHistory.clear()
+        lastGyroMagnitude = 0f
     }
     
+    /**
+     * Get a flow of cadence data updates
+     * @return A cold flow emitting [CadenceData] on cadence recalculation
+     */
     override fun getCadenceFlow(): Flow<CadenceData> = _cadenceFlow.asStateFlow()
     
+    /**
+     * Check if any step detection sensor is available
+     * @return `true` if at least one supported sensor is available; `false` otherwise
+     */
     override fun isAvailable(): Boolean {
         return stepDetectorSensor != null || stepCounterSensor != null || accelSensor != null
     }
     
+    /**
+     * Use step detector sensor for step detection
+     */
     private fun useStepDetector() {
         sensorManager.registerListener(
             stepListener,
@@ -111,6 +136,9 @@ class CadenceDetectorImpl @Inject constructor(
         )
     }
     
+    /**
+     * Use step counter sensor for step detection
+     */
     private fun useStepCounter() {
         sensorManager.registerListener(
             stepListener,
@@ -119,15 +147,24 @@ class CadenceDetectorImpl @Inject constructor(
         )
     }
     
-    private fun useAccelerometer() {
+    private fun useAccelerometerWithGyro() {
         // Use accelerometer for step detection with peak detection algorithm
         sensorManager.registerListener(
             stepListener,
             accelSensor,
             SensorManager.SENSOR_DELAY_GAME  // Higher frequency for better detection
         )
+        // Also register gyroscope if available for better precision
+        if (gyroSensor != null) {
+            sensorManager.registerListener(
+                stepListener,
+                gyroSensor,
+                SensorManager.SENSOR_DELAY_GAME
+            )
+        }
     }
     
+    /** Sensor event listener handling step detection from various sensors */
     private val stepListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
             when (event.sensor.type) {
@@ -163,7 +200,6 @@ class CadenceDetectorImpl @Inject constructor(
                 }
                 
                 Sensor.TYPE_ACCELEROMETER -> {
-                    // TODO: Test and refine 
                     // Accelerometer-based step detection using peak detection
                     val x = event.values[0]
                     val y = event.values[1]
@@ -189,11 +225,16 @@ class CadenceDetectorImpl @Inject constructor(
                     // Calculate average for noise reduction
                     val avgMagnitude = accelHistory.average().toFloat()
                     
+                    // Check if gyro also confirms motion
+                    val gyroConfirms = gyroHistory.isEmpty() || 
+                        (gyroHistory.isNotEmpty() && gyroHistory.average() > gyroThreshold * 0.5)
+                    
                     // Detect peak: current magnitude is higher than threshold
                     // and higher than previous magnitude (rising edge)
                     if (avgMagnitude > stepThreshold && 
                         avgMagnitude > lastAccelMagnitude &&
-                        lastAccelMagnitude < stepThreshold) {
+                        lastAccelMagnitude < stepThreshold &&
+                        gyroConfirms) {
                         
                         // Peak detected - register step
                         addStep(timestamp)
@@ -202,6 +243,23 @@ class CadenceDetectorImpl @Inject constructor(
                     }
                     
                     lastAccelMagnitude = avgMagnitude
+                }
+                
+                Sensor.TYPE_GYROSCOPE -> {
+                    // Gyroscope data for rotation-based step detection
+                    val x = event.values[0]
+                    val y = event.values[1]
+                    val z = event.values[2]
+                    
+                    // Calculate magnitude of rotation vector
+                    val magnitude = kotlin.math.sqrt(x * x + y * y + z * z)
+                    
+                    gyroHistory.addLast(magnitude)
+                    if (gyroHistory.size > 10) {
+                        gyroHistory.removeFirst()
+                    }
+                    
+                    lastGyroMagnitude = magnitude
                 }
             }
         }
@@ -244,9 +302,12 @@ class CadenceDetectorImpl @Inject constructor(
         // Calculate confidence based on window fullness
         val confidence = min(1f, stepTimestamps.size / Constants.CADENCE_WINDOW_SIZE.toFloat())
         
+        // Only clamp to max, allow lower cadences
+        val clampedCadence = cadence.coerceAtMost(Constants.MAX_CADENCE)
+        
         _cadenceFlow.value = CadenceData(
             timestamp = System.currentTimeMillis(),
-            cadence = cadence.coerceIn(Constants.MIN_CADENCE, Constants.MAX_CADENCE),
+            cadence = clampedCadence,
             confidence = confidence,
             stepCount = totalSteps
         )
