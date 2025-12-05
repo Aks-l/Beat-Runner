@@ -47,7 +47,8 @@ fun RunningScreen(
         onToggleTempoMatch = viewModel::toggleTempoMatch,
         onPlayPauseMusic = viewModel::playPauseMusic,
         onSkipNext = viewModel::skipToNext,
-        onSkipPrevious = viewModel::skipToPrevious
+        onSkipPrevious = viewModel::skipToPrevious,
+        onTogglePaceDisplay = viewModel::togglePaceDisplay
     )
 }
 
@@ -76,7 +77,8 @@ fun RunningContent(
     onToggleTempoMatch: () -> Unit,
     onPlayPauseMusic: () -> Unit,
     onSkipNext: () -> Unit,
-    onSkipPrevious: () -> Unit
+    onSkipPrevious: () -> Unit,
+    onTogglePaceDisplay: () -> Unit
 ) {
     val windowSize = LocalWindowSize.current
     
@@ -90,7 +92,8 @@ fun RunningContent(
             onToggleTempoMatch = onToggleTempoMatch,
             onPlayPauseMusic = onPlayPauseMusic,
             onSkipNext = onSkipNext,
-            onSkipPrevious = onSkipPrevious
+            onSkipPrevious = onSkipPrevious,
+            onTogglePaceDisplay = onTogglePaceDisplay
         )
     } else {
         // Portrait layout: vertical stacking
@@ -102,7 +105,8 @@ fun RunningContent(
             onToggleTempoMatch = onToggleTempoMatch,
             onPlayPauseMusic = onPlayPauseMusic,
             onSkipNext = onSkipNext,
-            onSkipPrevious = onSkipPrevious
+            onSkipPrevious = onSkipPrevious,
+            onTogglePaceDisplay = onTogglePaceDisplay
         )
     }
 }
@@ -121,7 +125,8 @@ private fun RunningContentPortrait(
     onToggleTempoMatch: () -> Unit,
     onPlayPauseMusic: () -> Unit,
     onSkipNext: () -> Unit,
-    onSkipPrevious: () -> Unit
+    onSkipPrevious: () -> Unit,
+    onTogglePaceDisplay: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -130,6 +135,23 @@ private fun RunningContentPortrait(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
+        // Error message display
+        state.errorMessage?.let { error ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        }
+        
         // Music info
         MusicInfoCard(
             state = state,
@@ -146,7 +168,7 @@ private fun RunningContentPortrait(
         )
         
         // Statistics grid
-        StatsGrid(state = state)
+        StatsGrid(state = state, onTogglePaceDisplay = onTogglePaceDisplay)
         
         // Control buttons
         RunControlButtons(
@@ -174,7 +196,8 @@ private fun RunningContentLandscape(
     onToggleTempoMatch: () -> Unit,
     onPlayPauseMusic: () -> Unit,
     onSkipNext: () -> Unit,
-    onSkipPrevious: () -> Unit
+    onSkipPrevious: () -> Unit,
+    onTogglePaceDisplay: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -227,7 +250,7 @@ private fun RunningContentLandscape(
             )
             
             // Stats in a 2x2 grid
-            StatsGrid(state = state, compact = true)
+            StatsGrid(state = state, onTogglePaceDisplay = onTogglePaceDisplay, compact = true)
         }
     }
 }
@@ -367,11 +390,13 @@ private fun MusicInfoCard(
  * Statistics grid showing time, distance, pace, and calories.
  *
  * @param state Current UI state.
+ * @param onTogglePaceDisplay Callback to toggle between average and current pace.
  * @param compact Whether to use compact styling.
  */
 @Composable
 private fun StatsGrid(
     state: RunningScreenState,
+    onTogglePaceDisplay: () -> Unit,
     compact: Boolean = false
 ) {
     Column(
@@ -399,15 +424,37 @@ private fun StatsGrid(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
         ) {
-            StatCard(
-                label = "Pace",
-                value = if (state.pace > 0) state.pace.toPaceString() else "--:--",
-                modifier = Modifier.weight(1f),
-                compact = compact
-            )
+            // Toggleable pace display - click to switch between average and current
+            Card(
+                onClick = onTogglePaceDisplay,
+                modifier = Modifier.weight(1f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(if (compact) 8.dp else 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = if (state.showAveragePace) "Avg Pace" else "Current Pace",
+                        style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(if (compact) 2.dp else 4.dp))
+                    Text(
+                        text = if (state.showAveragePace) {
+                            if (state.pace > 0) state.pace.toPaceString() else "--:--"
+                        } else {
+                            if (state.currentPace > 0) state.currentPace.toPaceString() else "--:--"
+                        },
+                        style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
             StatCard(
                 label = "Calories",
-                value = "${state.caloriesBurned}",
+                value = "${state.caloriesBurned.toInt()} kcal",
                 modifier = Modifier.weight(1f),
                 compact = compact
             )

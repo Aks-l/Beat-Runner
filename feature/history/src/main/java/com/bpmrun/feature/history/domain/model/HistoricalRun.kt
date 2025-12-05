@@ -26,7 +26,7 @@ data class HistoricalRun(
     val duration: Long,            // milliseconds
     val averageCadence: Int,       // steps per minute
     val maxCadence: Int,
-    val caloriesBurned: Int,
+    val caloriesBurned: Double,
     val averagePace: Double        // min/km
 ) {
     /** Duration converted to minutes for display. */
@@ -55,6 +55,6 @@ data class RunStatistics(
     val totalDistance: Double,    // kilometers
     val totalDuration: Long,      // milliseconds
     val averageCadence: Double,
-    val totalCalories: Int,
+    val totalCalories: Double,
     val averagePace: Double       // min/km
 )

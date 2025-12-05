@@ -50,6 +50,15 @@ interface HistoryRepository {
     suspend fun getAllTimeStatistics(): Result<RunStatistics>
 
     /**
+     * Gets all-time aggregate statistics as a Flow.
+     *
+     * Automatically recalculates and emits new statistics whenever runs change.
+     *
+     * @return Flow emitting updated statistics on any database change.
+     */
+    fun getAllTimeStatisticsFlow(): Flow<RunStatistics>
+
+    /**
      * Calculates statistics for a specific time range.
      *
      * @param start Start of the time range (inclusive).

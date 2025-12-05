@@ -203,7 +203,7 @@ fun StatisticsCard(
                 ) {
                     StatItem(label = "Runs", value = statistics.totalRuns.toString())
                     StatItem(label = "Distance", value = String.format("%.1f km", statistics.totalDistance))
-                    StatItem(label = "Calories", value = statistics.totalCalories.toString())
+                    StatItem(label = "Calories", value = statistics.totalCalories.toInt().toString())
                     StatItem(label = "Avg SPM", value = "${statistics.averageCadence.toInt()}")
                     StatItem(label = "Avg Pace", value = String.format("%.1f", statistics.averagePace))
                 }
@@ -215,7 +215,7 @@ fun StatisticsCard(
                 ) {
                     StatItem(label = "Runs", value = statistics.totalRuns.toString())
                     StatItem(label = "Distance", value = String.format("%.1f km", statistics.totalDistance))
-                    StatItem(label = "Calories", value = statistics.totalCalories.toString())
+                    StatItem(label = "Calories", value = statistics.totalCalories.toInt().toString())
                 }
                 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -313,7 +313,7 @@ fun RunHistoryItem(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         RunMetric(label = "Pace", value = String.format("%.2f min/km", run.averagePace))
-                        RunMetric(label = "Calories", value = "${run.caloriesBurned}")
+                        RunMetric(label = "Calories", value = "${run.caloriesBurned.toInt()}")
                     }
                 }
             }

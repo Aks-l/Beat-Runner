@@ -35,6 +35,13 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
     
+    // Location
+    implementation(libs.play.services.location)
+    implementation(libs.play.services.tasks)
+    
+    // Logging
+    implementation(libs.timber)
+    
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.coroutines.test)

@@ -61,6 +61,17 @@ interface RunDao {
     suspend fun getSessionsAfter(startTime: Long): List<RunSessionEntity>
 
     /**
+     * Returns all sessions started after a given timestamp as a Flow.
+     *
+     * Emits a new list whenever sessions are added, updated, or deleted.
+     *
+     * @param startTime Lower bound timestamp (inclusive) in milliseconds.
+     * @return A [Flow] that emits the list whenever the table changes.
+     */
+    @Query("SELECT * FROM run_sessions WHERE startTimeMillis >= :startTime ORDER BY startTimeMillis DESC")
+    fun getSessionsAfterFlow(startTime: Long): Flow<List<RunSessionEntity>>
+
+    /**
      * Inserts a new session or replaces an existing one with the same ID.
      *
      * @param session The session entity to insert.
@@ -97,7 +108,7 @@ interface RunDao {
         durationMillis: Long,
         averageCadence: Int,
         maxCadence: Int,
-        caloriesBurned: Int
+        caloriesBurned: Double
     )
 
     /**

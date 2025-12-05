@@ -74,6 +74,13 @@ class HistoryRepositoryImpl @Inject constructor(
             Result.Error(e)
         }
     }
+
+    override fun getAllTimeStatisticsFlow(): Flow<RunStatistics> {
+        return runDao.getSessionsAfterFlow(0).map { entities ->
+            val completedSessions = entities.filter { it.endTimeMillis != null }
+            calculateStatistics(completedSessions)
+        }
+    }
     
     override suspend fun getStatisticsInRange(start: Instant, end: Instant): Result<RunStatistics> {
         return try {
@@ -111,7 +118,7 @@ class HistoryRepositoryImpl @Inject constructor(
                 totalDistance = 0.0,
                 totalDuration = 0,
                 averageCadence = 0.0,
-                totalCalories = 0,
+                totalCalories = 0.0,
                 averagePace = 0.0
             )
         }

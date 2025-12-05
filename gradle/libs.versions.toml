@@ -51,6 +51,10 @@ exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version = "1
 # Audio Analysis - Metadata reading
 jaudiotagger = { group = "net.jthink", name = "jaudiotagger", version = "3.0.1" }
 
+# Location
+play-services-location = { group = "com.google.android.gms", name = "play-services-location", version = "21.0.1" }
+play-services-tasks = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
+
 # Timber
 timber = { group = "com.jakewharton.timber", name = "timber", version = "5.0.1" }
 
