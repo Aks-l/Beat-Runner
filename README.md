@@ -18,14 +18,17 @@ BPM Run uses your device's sensors to detect your running cadence (steps per min
 
 ## Tech Stack
 
-- **Language:** Kotlin
-- **UI:** Jetpack Compose
+- **Language:** Kotlin 2.0.21
+- **UI:** Jetpack Compose (BOM 2024.11.00)
 - **Architecture:** Clean Architecture + MVVM
-- **Dependency Injection:** Hilt
-- **Database:** Room
-- **Async:** Coroutines & Flow
+- **Dependency Injection:** Hilt 2.53.1
+- **Database:** Room 2.6.1
+- **Audio:** Media3/ExoPlayer 1.5.0
+- **Async:** Coroutines 1.9.0 & Flow
+- **Build:** Gradle 8.9 + AGP 8.7.3 + KSP
 - **Minimum SDK:** API 26 (Android 8.0)
-- **Target SDK:** API 34 (Android 14)
+- **Target SDK:** API 35 (Android 15)
+- **Java:** JDK 17 required
 
 ## Project Structure
 
@@ -50,9 +53,12 @@ BPM_RUN/
 ### Prerequisites
 
 - Android Studio Hedgehog (2023.1.1) or newer
-- JDK 17 or newer
-- Android SDK with API 34
+- **JDK 17** (required - see note below)
+- Android SDK with API 35
 - Git
+
+> **Important:** This project requires JDK 17. If you have a newer JDK installed (e.g., JDK 21+), 
+> Android Studio will use its embedded JDK. For command-line builds, set JAVA_HOME to JDK 17.
 
 ### Setup
 
@@ -80,21 +86,16 @@ BPM_RUN/
 ### Troubleshooting
 
 **Gradle Sync Fails with Java Version Error**
-- Issue: System Java 25 is incompatible
-- Solution: Android Studio automatically uses embedded JDK 21 - no action needed
+- Issue: System Java 21+ or 25 is incompatible
+- Solution: Android Studio uses embedded JDK - no action needed
+- For CLI: Set `JAVA_HOME` to JDK 17 before running Gradle
 
-**"No Configuration Selected" in toolbar**
-- Click "Add Configuration..."
-- Select Android App → Choose "BPM_RUN.app.main" module
-- Or restart Android Studio (app.xml was created)
-
-**Compose Compiler version mismatch**
-- Ensure all modules use Compose Compiler 1.5.8 (compatible with Kotlin 1.9.22)
-- Check `composeOptions { kotlinCompilerExtensionVersion = "1.5.8" }`
-
-**Missing launcher icon errors**
-- XML icon files were created in `app/src/main/res/mipmap-anydpi-v26/`
-- Try Build → Clean Project, then rebuild
+**Command Line Build Issues**
+```powershell
+# Windows PowerShell - set Java 17 for build
+$env:JAVA_HOME="C:\Program Files\Java\jdk-17"
+./gradlew assembleDebug
+```
 
 ### Required Permissions
 
@@ -212,9 +213,10 @@ Detects running cadence using device sensors:
 ### AudioEngine
 
 Manages music playback with tempo adjustment:
-- Loads tracks from local storage
-- Adjusts playback speed (0.8x - 1.3x)
-- Maintains audio quality
+- Built on Media3/ExoPlayer 1.5.0
+- Adjusts playback speed (0.5x - 2.0x)
+- BPM detection from ID3 metadata + audio analysis fallback
+- Maintains audio quality with smooth transitions
 
 ### RunTracker
 
@@ -242,11 +244,17 @@ Tracks running session data:
 
 ## Roadmap
 
-### Version 1.0 (MVP) - Current
-- [x] Cadence detection
-- [x] Music tempo synchronization
+### Version 1.0 (MVP) - In Progress (~55%)
+- [x] Cadence detection (step sensors + accelerometer)
+- [x] Music tempo synchronization with smooth transitions
+- [x] Audio engine with BPM detection
+- [x] Foreground service for background operation
 - [x] Basic run tracking
-- [x] Run history
+- [x] Run history (structure)
+- [x] Location tracking (implemented)
+- [ ] Runtime permissions
+- [ ] MediaStore music scanning
+- [ ] Run summary screen
 - [ ] Beta testing
 - [ ] Play Store release
 
