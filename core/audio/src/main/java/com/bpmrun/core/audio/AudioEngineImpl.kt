@@ -10,6 +10,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.bpmrun.core.audio.bpm.BpmAnalyzer
+import com.bpmrun.core.common.constants.Constants
 import com.bpmrun.core.common.result.Result
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +95,43 @@ class AudioEngineImpl @Inject constructor(
             }
         }
         
+        /**
+         * Handles player errors, including recovery from known SonicAudioProcessor issues.
+         *
+         * @param error The [PlaybackException] encountered.
+         */
         override fun onPlayerError(error: PlaybackException) {
+            Log.e(TAG, "Player error: ${error.errorCodeName} - ${error.message}", error)
+            
+            // Attempt recovery for known SonicAudioProcessor bug
+            val cause = error.cause
+            if (cause is ArrayIndexOutOfBoundsException || 
+                error.errorCode == PlaybackException.ERROR_CODE_UNSPECIFIED) {
+                // Known issue with tempo changes -> try to reset playback parameters
+                Log.w(TAG, "Attempting to recover from audio processor error...")
+                try {
+                    val position = player?.currentPosition ?: 0L
+                    val wasPlaying = player?.isPlaying ?: false
+                    
+                    // Reset tempo to normal
+                    currentTempo = 1.0f
+                    player?.playbackParameters = PlaybackParameters(1.0f)
+                    
+                    // Seek to current position
+                    player?.seekTo(position)
+                    
+                    // Resume playback
+                    if (wasPlaying) {
+                        player?.play()
+                    }
+                    
+                    Log.d(TAG, "Recovery attempted - reset tempo to 1.0x")
+                    return
+                } catch (e: Exception) {
+                    Log.e(TAG, "Recovery failed: ${e.message}", e)
+                }
+            }
+            
             _playbackState.value = PlaybackState.Error(
                 error.message ?: "Unknown playback error"
             )
@@ -171,14 +208,34 @@ class AudioEngineImpl @Inject constructor(
         }
     }
     
+    /**
+     * Sets the playback tempo multiplier.
+     * 
+     * @param multiplier Tempo multiplier (0.5x to 2.0x).
+     * @see Constants.MIN_TEMPO_MULTIPLIER
+     * @see Constants.MAX_TEMPO_MULTIPLIER
+     */
     override fun setTempo(multiplier: Float) {
-        val newTempo = multiplier.coerceIn(0.5f, 2.0f)
-        if (newTempo != currentTempo) {
-            Log.d(TAG, "setTempo: ${currentTempo}x -> ${newTempo}x")
+        val newTempo = multiplier.coerceIn(Constants.MIN_TEMPO_MULTIPLIER, Constants.MAX_TEMPO_MULTIPLIER)
+        
+        // Avoid small updates to avoid known ExoPlayer issues
+        val tempoDiff = kotlin.math.abs(newTempo - currentTempo)
+        if (tempoDiff < 0.005f) {
+            return // No significant change
         }
+        
+        Log.d(TAG, "setTempo: ${currentTempo}x -> ${newTempo}x")
         currentTempo = newTempo
-        // TODO: Handle pitch correction, smooth transitions and find current tempo
-        player?.playbackParameters = PlaybackParameters(currentTempo)
+        
+        // Apply tempo change
+        // ExoPlayer's SonicAudioProcessor can crash with ArrayIndexOutOfBoundsException
+        // -> catch and log errors without crashing the app
+        try {
+            player?.playbackParameters = PlaybackParameters(currentTempo)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error setting tempo: ${e.message}", e)
+            // Continue without crashing
+        }
         
         // Update state if currently playing
         if (player?.isPlaying == true) {
