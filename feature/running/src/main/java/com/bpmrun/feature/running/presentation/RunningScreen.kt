@@ -365,17 +365,17 @@ private fun MusicInfoCard(
         modifier = Modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 12.dp,
+                elevation = 16.dp,
                 shape = shape,
-                ambientColor = AccentPurple.copy(alpha = 0.15f),
-                spotColor = AccentPurple.copy(alpha = 0.15f)
+                ambientColor = AccentPurple.copy(alpha = 0.25f),
+                spotColor = AccentPurple.copy(alpha = 0.25f)
             )
             .clip(shape)
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        DarkCard.copy(alpha = 0.95f),
-                        DarkCard.copy(alpha = 0.85f)
+                        DarkCard.copy(alpha = 0.98f),
+                        DarkCard.copy(alpha = 0.88f)
                     )
                 )
             )
@@ -383,7 +383,7 @@ private fun MusicInfoCard(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        GlassBorder,
+                        AccentPurple.copy(alpha = 0.4f),
                         GlassBorder.copy(alpha = 0.1f)
                     )
                 ),
@@ -706,7 +706,7 @@ private fun PaceCard(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        GlassBorder,
+                        SecondaryTeal.copy(alpha = 0.3f),
                         GlassBorder.copy(alpha = 0.1f)
                     )
                 ),
