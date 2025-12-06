@@ -1,7 +1,6 @@
 package com.bpmrun.core.audio
 
 import android.content.Context
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.Log
 import androidx.media3.common.MediaItem
@@ -10,12 +9,15 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.bpmrun.core.audio.bpm.BpmAnalyzer
+import com.bpmrun.core.audio.metadata.MetadataExtractor
+import com.bpmrun.core.audio.queue.QueueManager
 import com.bpmrun.core.common.constants.Constants
 import com.bpmrun.core.common.result.Result
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -32,19 +34,28 @@ import javax.inject.Singleton
  * - Real-time tempo/speed adjustment
  * - Playback state observation via Flow
  * - Standard playback controls (play, pause, stop, seek)
+ * - Queue management with shuffle and repeat modes
  *
  * @property context Application context for ExoPlayer initialization.
+ * @property bpmAnalyzer Analyzer for detecting track BPM.
+ * @property metadataExtractor Extractor for track metadata.
+ * @property queueManager Manager for playlist queue operations.
  *
  * @see AudioEngine
  * @see PlaybackState
+ * @see QueueManager
  */
 @Singleton
 class AudioEngineImpl @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val bpmAnalyzer: BpmAnalyzer
+    private val bpmAnalyzer: BpmAnalyzer,
+    private val metadataExtractor: MetadataExtractor,
+    private val queueManager: QueueManager
 ) : AudioEngine {
     
     private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
+    
+    override val queueState: StateFlow<QueueState> = queueManager.queueState
     
     private var player: ExoPlayer? = null
     private var currentTempo = 1.0f
@@ -77,12 +88,8 @@ class AudioEngineImpl @Inject constructor(
                     _playbackState.value = PlaybackState.Loading
                 }
                 Player.STATE_ENDED -> {
-                    currentTrack?.let { track ->
-                        _playbackState.value = PlaybackState.Paused(
-                            track = track,
-                            position = 0L
-                        )
-                    }
+                    // Auto-advance based on repeat mode
+                    handleTrackEnded()
                 }
             }
         }
@@ -166,7 +173,7 @@ class AudioEngineImpl @Inject constructor(
             _playbackState.value = PlaybackState.Loading
             
             // Extract metadata
-            val metadata = extractMetadata(uri)
+            val metadata = metadataExtractor.extract(uri)
             Log.d(TAG, "Metadata: title='${metadata.title}', artist='${metadata.artist}', duration=${metadata.duration}ms")
             
             // Analyze BPM
@@ -279,6 +286,7 @@ class AudioEngineImpl @Inject constructor(
             clearMediaItems()
         }
         currentTrack = null
+        queueManager.clear()
         _playbackState.value = PlaybackState.Idle
     }
     
@@ -292,34 +300,139 @@ class AudioEngineImpl @Inject constructor(
         return player?.currentPosition ?: 0L
     }
     
-    /**
-     * Extracts audio metadata from a media file URI.
-     *
-     * Uses [MediaMetadataRetriever] to read title, artist, and duration
-     * BPM is handled separately by [BpmAnalyzer] in [loadTrack]
-     *
-     * @param uri The URI of the audio file to analyze.
-     * @return [TrackMetadata] containing extracted information.
-     */
-    private fun extractMetadata(uri: Uri): TrackMetadata {
-        val retriever = MediaMetadataRetriever()
-        return try {
-            retriever.setDataSource(context, uri)
-            
-            val title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                ?: uri.lastPathSegment ?: "Unknown Track"
-            val artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                ?: "Unknown Artist"
-            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                ?.toLongOrNull() ?: 0L
-            
-            // Album art would require MediaStore queries for local files TODO: implement
-            val albumArt: Uri? = null
-            
-            TrackMetadata(title, artist, albumArt, duration)
-        } finally {
-            retriever.release()
+    // ============================================================
+    // Queue Management (delegates to QueueManager)
+    // ============================================================
+    
+    override suspend fun loadPlaylist(trackUris: List<Uri>): Result<Unit> {
+        _playbackState.value = PlaybackState.Loading
+        
+        val result = queueManager.loadPlaylist(trackUris)
+        
+        return when (result) {
+            is Result.Success -> {
+                val firstTrack = result.data
+                
+                // Load first track into player
+                withContext(Dispatchers.Main) {
+                    val mediaItem = MediaItem.fromUri(firstTrack.uri)
+                    player?.apply {
+                        setMediaItem(mediaItem)
+                        prepare()
+                    }
+                }
+                
+                currentTrack = firstTrack
+                _playbackState.value = PlaybackState.Paused(firstTrack, 0L)
+                
+                Log.d(TAG, "Playlist loaded successfully")
+                Result.Success(Unit)
+            }
+            is Result.Error -> {
+                _playbackState.value = PlaybackState.Error(result.exception.message ?: "Failed to load playlist")
+                Result.Error(result.exception)
+            }
+            else -> {
+                _playbackState.value = PlaybackState.Idle
+                Result.Error(Exception("Unexpected result"))
+            }
         }
+    }
+    
+    override fun skipToNext() {
+        val nextIndex = queueManager.getNextIndex()
+        if (nextIndex != null) {
+            playTrackAtIndex(nextIndex)
+        } else {
+            // At end of queue without repeat -> pause at end
+            seekTo(0)
+        }
+    }
+    
+    override fun skipToPrevious() {
+        // If more than 3 seconds into current track, restart it
+        if ((player?.currentPosition ?: 0L) > 3000L) {
+            seekTo(0)
+            return
+        }
+        
+        val prevIndex = queueManager.getPreviousIndex()
+        if (prevIndex != null) {
+            playTrackAtIndex(prevIndex)
+        } else {
+            // Only one track or start -> restart track
+            seekTo(0)
+        }
+    }
+    
+    override fun skipToQueuePosition(index: Int) {
+        val state = queueManager.queueState.value
+        if (index < 0 || index >= state.tracks.size) {
+            Log.w(TAG, "Invalid queue position: $index")
+            return
+        }
+        playTrackAtIndex(index)
+    }
+    
+    override fun setShuffleEnabled(enabled: Boolean) {
+        queueManager.setShuffleEnabled(enabled)
+    }
+    
+    override fun setRepeatMode(mode: RepeatMode) {
+        queueManager.setRepeatMode(mode)
+    }
+    
+    // ============================================================
+    // Private Helpers
+    // ============================================================
+    
+    /**
+     * Handles track end - auto-advance based on repeat mode.
+     */
+    private fun handleTrackEnded() {
+        val state = queueManager.queueState.value
+        
+        when (state.repeatMode) {
+            RepeatMode.ONE -> {
+                seekTo(0)
+                play()
+            }
+            RepeatMode.ALL -> {
+                val nextIndex = (state.currentIndex + 1) % state.tracks.size
+                playTrackAtIndex(nextIndex)
+            }
+            RepeatMode.NONE -> {
+                if (state.currentIndex < state.tracks.lastIndex) {
+                    playTrackAtIndex(state.currentIndex + 1)
+                } else {
+                    currentTrack?.let { track ->
+                        _playbackState.value = PlaybackState.Paused(track, 0L)
+                    }
+                }
+            }
+        }
+    }
+    
+    /**
+     * Plays the track at the given queue index.
+     */
+    private fun playTrackAtIndex(index: Int) {
+        val track = queueManager.getTrackAt(index) ?: return
+        
+        Log.d(TAG, "Playing track at index $index: ${track.title} (BPM: ${track.bpm ?: "unknown"})")
+        
+        val mediaItem = MediaItem.fromUri(track.uri)
+        player?.apply {
+            setMediaItem(mediaItem)
+            prepare()
+            play()
+        }
+        
+        currentTrack = track
+        queueManager.setCurrentIndex(index)
+        
+        // Update playback state
+        _playbackState.value = PlaybackState.Paused(track, 0L)
     }
     
     /**

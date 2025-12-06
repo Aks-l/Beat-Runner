@@ -3,6 +3,7 @@ package com.bpmrun.core.audio
 import android.net.Uri
 import com.bpmrun.core.common.result.Result
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Interface for audio playback with tempo (speed) adjustment.
@@ -11,8 +12,12 @@ import kotlinx.coroutines.flow.Flow
  * music speed with running cadence. Implementations should use a media player that
  * supports time-stretching (e.g., ExoPlayer with PlaybackParameters).
  *
+ * Supports both single track playback and playlist queue management with shuffle
+ * and repeat modes.
+ *
  * @see AudioEngineImpl for the ExoPlayer-based implementation.
  * @see PlaybackState for the possible playback states.
+ * @see QueueState for queue management state.
  */
 interface AudioEngine {
     /**
@@ -85,6 +90,65 @@ interface AudioEngine {
      * @return Current position in the track, or 0 if no track is loaded.
      */
     fun getCurrentPosition(): Long
+
+    // ============================================================
+    // Queue Management
+    // ============================================================
+
+    /**
+     * Loads a playlist of tracks into the playback queue
+     *
+     * Replaces any existing queue with the provided list of track URIs
+     *
+     * @param trackUris Ordered list of track URIs to load.
+     * @return [Result.Success] if queue loaded, [Result.Error] on failure.
+     */
+    suspend fun loadPlaylist(trackUris: List<Uri>): Result<Unit>
+
+    /**
+     * Skips to the next track in the queue.
+     *
+     * Respects repeat mode - if at end and repeat all is enabled, wraps to start.
+     * Has no effect if queue is empty or at end without repeat.
+     */
+    fun skipToNext()
+
+    /**
+     * Skips to the previous track in the queue
+     *
+     * If more than 3 seconds into current track, restarts current track instead.
+     * Respects repeat mode for wrapping behavior.
+     */
+    fun skipToPrevious()
+
+    /**
+     * Skips to a specific position in the queue
+     *
+     * @param index Zero-based index in the queue
+     */
+    fun skipToQueuePosition(index: Int)
+
+    /**
+     * Enables or disables shuffle mode.
+     *
+     * When enabled, queue plays in randomized order. Current track continues
+     * playing but subsequent tracks are shuffled.
+     *
+     * @param enabled True to enable shuffle, false to disable
+     */
+    fun setShuffleEnabled(enabled: Boolean)
+
+    /**
+     * Sets the repeat mode for queue playback
+     *
+     * @param mode The repeat mode to set
+     */
+    fun setRepeatMode(mode: RepeatMode)
+
+    /**
+     * Observable state of the current playback queue
+     */
+    val queueState: StateFlow<QueueState>
 }
 
 /**
@@ -150,4 +214,63 @@ sealed interface PlaybackState {
      * @property message Human-readable error description.
      */
     data class Error(val message: String) : PlaybackState
+}
+
+/**
+ * Repeat mode for queue playback.
+ */
+enum class RepeatMode {
+    /** No repeat - stops after last track */
+    NONE,
+    /** Repeat current track continuously */
+    ONE,
+    /** Repeat entire queue after last track */
+    ALL
+}
+
+/**
+ * State of the playback queue.
+ *
+ * @property tracks List of tracks in the queue.
+ * @property currentIndex Current position in the queue (0-based).
+ * @property shuffleEnabled Whether shuffle mode is active.
+ * @property repeatMode Current repeat mode.
+ */
+data class QueueState(
+    val tracks: List<Track> = emptyList(),
+    val currentIndex: Int = 0,
+    val shuffleEnabled: Boolean = false,
+    val repeatMode: RepeatMode = RepeatMode.NONE
+) {
+    /** Current track in the queue, or null if queue is empty */
+    val currentTrack: Track?
+        get() = tracks.getOrNull(currentIndex)
+
+    /** Total number of tracks in the queue */
+    val size: Int
+        get() = tracks.size
+
+    /** Whether the queue is empty */
+    val isEmpty: Boolean
+        get() = tracks.isEmpty()
+
+    /** Whether there is a next track available */
+    val hasNext: Boolean
+        get() = when (repeatMode) {
+            RepeatMode.ALL -> tracks.isNotEmpty()
+            RepeatMode.ONE -> true
+            RepeatMode.NONE -> currentIndex < tracks.lastIndex
+        }
+
+    /** Whether there is a previous track available */
+    val hasPrevious: Boolean
+        get() = when (repeatMode) {
+            RepeatMode.ALL -> tracks.isNotEmpty()
+            RepeatMode.ONE -> true
+            RepeatMode.NONE -> currentIndex > 0
+        }
+
+    /** Display string for queue position */
+    val positionDisplay: String
+        get() = if (tracks.isEmpty()) "" else "${currentIndex + 1} of ${tracks.size}"
 }

@@ -165,6 +165,12 @@ class RunningViewModel @Inject constructor(
                             is com.bpmrun.core.audio.PlaybackState.Paused -> playbackState.track.duration
                             else -> 0L
                         },
+                        // Update track BPM if available
+                        trackBpm = when (playbackState) {
+                            is com.bpmrun.core.audio.PlaybackState.Playing -> playbackState.track.bpm ?: it.trackBpm
+                            is com.bpmrun.core.audio.PlaybackState.Paused -> playbackState.track.bpm ?: it.trackBpm
+                            else -> it.trackBpm
+                        },
                         isPlaying = playbackState is com.bpmrun.core.audio.PlaybackState.Playing,
                         currentTempo = when (playbackState) {
                             is com.bpmrun.core.audio.PlaybackState.Playing -> playbackState.tempo
@@ -483,23 +489,14 @@ class RunningViewModel @Inject constructor(
      * Skip to next track in playlist
      */
     fun skipToNext() {
-        // TODO: Implement playlist functionality
-        // For now, just restart the current track
-        audioEngine.seekTo(0)
+        audioEngine.skipToNext()
     }
     
     /**     
      * Skip to previous track or restart current track
      */
     fun skipToPrevious() {
-        // If more than 3 seconds in, restart current track
-        // Otherwise go to previous track (TODO: implement playlist)
-        if (_state.value.trackPosition > 3000) {
-            audioEngine.seekTo(0)
-        } else {
-            // TODO: Previous track in playlist
-            audioEngine.seekTo(0)
-        }
+        audioEngine.skipToPrevious()
     }
     
     /**     

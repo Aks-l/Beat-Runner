@@ -6,6 +6,8 @@ import com.bpmrun.core.audio.AudioEngineImpl
 import com.bpmrun.core.audio.bpm.BeatDetector
 import com.bpmrun.core.audio.bpm.BpmAnalyzer
 import com.bpmrun.core.audio.bpm.MetadataReader
+import com.bpmrun.core.audio.metadata.MetadataExtractor
+import com.bpmrun.core.audio.queue.QueueManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -31,22 +33,56 @@ import javax.inject.Singleton
 object AudioModule {
 
     /**
+     * Provides the [MetadataExtractor] for extracting track metadata
+     
+     * @param context Application context for content resolver access
+     * @return The metadata extractor instance
+     */
+    @Provides
+    @Singleton
+    fun provideMetadataExtractor(
+        @ApplicationContext context: Context
+    ): MetadataExtractor {
+        return MetadataExtractor(context)
+    }
+
+    /**
+     * Provides the [QueueManager] for playlist/queue management
+     *
+     * @param metadataExtractor Extracts metadata from audio files
+     * @param bpmAnalyzer Analyzes BPM for tracks
+     * @return The queue manager instance
+     */
+    @Provides
+    @Singleton
+    fun provideQueueManager(
+        metadataExtractor: MetadataExtractor,
+        bpmAnalyzer: BpmAnalyzer
+    ): QueueManager {
+        return QueueManager(metadataExtractor, bpmAnalyzer)
+    }
+
+    /**
      * Provides the [AudioEngine] implementation for music playback.
      *
      * Uses [AudioEngineImpl] which is backed by ExoPlayer (Media3) and supports
      * real-time tempo adjustment for cadence synchronization.
      *
-     * @param context Application context for ExoPlayer initialization.
-     * @param bpmAnalyzer Detects track BPM during loading.
+     * @param context Application context for ExoPlayer initialization
+     * @param bpmAnalyzer Detects track BPM during loading
+     * @param metadataExtractor Extracts track metadata
+     * @param queueManager Manages playlist queue
      * @return The audio engine instance.
      */
     @Provides
     @Singleton
     fun provideAudioEngine(
         @ApplicationContext context: Context,
-        bpmAnalyzer: BpmAnalyzer
+        bpmAnalyzer: BpmAnalyzer,
+        metadataExtractor: MetadataExtractor,
+        queueManager: QueueManager
     ): AudioEngine {
-        return AudioEngineImpl(context, bpmAnalyzer)
+        return AudioEngineImpl(context, bpmAnalyzer, metadataExtractor, queueManager)
     }
 
     /**
