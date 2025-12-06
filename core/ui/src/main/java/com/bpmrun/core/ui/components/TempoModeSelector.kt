@@ -33,6 +33,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,6 +58,9 @@ import com.bpmrun.core.ui.theme.GlassBorder
 import com.bpmrun.core.ui.theme.PrimaryCoral
 import com.bpmrun.core.ui.theme.PrimaryOrange
 import com.bpmrun.core.ui.theme.SecondaryCyan
+
+/** Minimum interval between BPM button presses to prevent ExoPlayer/Sonic crashes */
+private const val BPM_BUTTON_DEBOUNCE_MS = 200L
 
 /**
  * Tempo synchronization mode for music playback.
@@ -93,6 +97,18 @@ fun TempoModeSelector(
     compact: Boolean = false
 ) {
     var bpmInputText by remember(targetBpm) { mutableStateOf(targetBpm.toString()) }
+    var lastButtonPressTime by remember { mutableLongStateOf(0L) }
+    
+    // Rate-limited BPM change function to prevent ExoPlayer/Sonic crashes
+    val onBpmButtonClick: (Int) -> Unit = { delta ->
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - lastButtonPressTime >= BPM_BUTTON_DEBOUNCE_MS) {
+            lastButtonPressTime = currentTime
+            val newBpm = (targetBpm + delta).coerceIn(Constants.MIN_CADENCE, Constants.MAX_CADENCE)
+            bpmInputText = newBpm.toString()
+            onSetTargetBpm(newBpm)
+        }
+    }
     
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -170,11 +186,7 @@ fun TempoModeSelector(
                 ) {
                     // BPM decrease button
                     ModernCircleButton(
-                        onClick = { 
-                            val newBpm = (targetBpm - 5).coerceAtLeast(Constants.MIN_CADENCE)
-                            bpmInputText = newBpm.toString()
-                            onSetTargetBpm(newBpm)
-                        },
+                        onClick = { onBpmButtonClick(-5) },
                         size = if (compact) 40.dp.value.toInt() else 48.dp.value.toInt()
                     ) {
                         Icon(
@@ -238,13 +250,9 @@ fun TempoModeSelector(
                     
                     Spacer(modifier = Modifier.width(16.dp))
                     
-                    // BPM increase button
+                    // BPM increase button (with debouncing)
                     ModernCircleButton(
-                        onClick = { 
-                            val newBpm = (targetBpm + 5).coerceAtMost(Constants.MAX_CADENCE)
-                            bpmInputText = newBpm.toString()
-                            onSetTargetBpm(newBpm)
-                        },
+                        onClick = { onBpmButtonClick(+5) },
                         size = if (compact) 40.dp.value.toInt() else 48.dp.value.toInt()
                     ) {
                         Icon(
