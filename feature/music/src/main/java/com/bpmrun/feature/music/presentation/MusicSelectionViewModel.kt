@@ -2,6 +2,7 @@ package com.bpmrun.feature.music.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bpmrun.core.audio.AudioEngine
 import com.bpmrun.feature.music.domain.model.MusicTrack
 import com.bpmrun.feature.music.domain.model.Playlist
 import com.bpmrun.feature.music.domain.repository.MusicRepository
@@ -31,7 +32,8 @@ import javax.inject.Inject
 @HiltViewModel
 class MusicSelectionViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
-    private val playlistRepository: PlaylistRepository
+    private val playlistRepository: PlaylistRepository,
+    private val audioEngine: AudioEngine
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MusicSelectionState())
@@ -146,6 +148,37 @@ class MusicSelectionViewModel @Inject constructor(
     fun deletePlaylist(playlistId: Long) {
         viewModelScope.launch {
             playlistRepository.deletePlaylist(playlistId)
+        }
+    }
+
+    /**
+     * Plays a playlist by loading all its tracks into the audio engine.
+     *
+     * @param playlist The playlist to play.
+     * @param onSuccess Callback invoked when playlist is loaded successfully.
+     */
+    fun playPlaylist(playlist: Playlist, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            // Load tracks for the playlist
+            val allTracks = _state.value.tracks
+            val playlistTracks = playlist.trackIds.mapNotNull { trackId ->
+                allTracks.find { it.id == trackId }
+            }
+
+            if (playlistTracks.isEmpty()) {
+                _state.update { it.copy(errorMessage = "Playlist has no tracks") }
+                return@launch
+            }
+
+            val uris = playlistTracks.map { it.uri }
+            val result = audioEngine.loadPlaylist(uris)
+
+            if (result is com.bpmrun.core.common.result.Result.Success) {
+                audioEngine.play()
+                onSuccess()
+            } else {
+                _state.update { it.copy(errorMessage = "Failed to load playlist") }
+            }
         }
     }
 
