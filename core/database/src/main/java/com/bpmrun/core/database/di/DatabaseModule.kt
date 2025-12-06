@@ -6,6 +6,7 @@ import com.bpmrun.core.common.constants.Constants
 import com.bpmrun.core.database.BpmRunDatabase
 import com.bpmrun.core.database.dao.BpmSegmentDao
 import com.bpmrun.core.database.dao.CadenceDao
+import com.bpmrun.core.database.dao.PlaylistDao
 import com.bpmrun.core.database.dao.RunDao
 import com.bpmrun.core.database.dao.TrackDao
 import dagger.Module
@@ -90,5 +91,16 @@ object DatabaseModule {
     @Provides
     fun provideBpmSegmentDao(database: BpmRunDatabase): BpmSegmentDao {
         return database.bpmSegmentDao()
+    }
+
+    /**
+     * Provides the [PlaylistDao] for playlist database operations.
+     *
+     * @param database The database instance.
+     * @return The DAO for playlist operations.
+     */
+    @Provides
+    fun providePlaylistDao(database: BpmRunDatabase): PlaylistDao {
+        return database.playlistDao()
     }
 }
