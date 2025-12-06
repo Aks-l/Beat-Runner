@@ -21,61 +21,62 @@ import com.bpmrun.core.ui.theme.SecondaryCyan
 import com.bpmrun.core.ui.util.LocalWindowSize
 
 /**
- * Large cadence display component for the running screen.
- *
- * Features gradient card with animated glow effect.
- * The cadence number is displayed prominently with animated glow effect.
- * Automatically adapts padding and sizing based on available screen space.
- *
- * Uses [GradientCard] primitive for consistent styling.
+ * Large cadence display with optional BPM-synced pulse.
  *
  * @param cadence Current cadence value in steps per minute.
  * @param modifier Modifier for the card container.
- * @param compact Whether to use compact styling (less padding, smaller text).
+ * @param compact Whether to use compact styling.
+ * @param musicBpm Optional BPM to sync pulse animation to. If null/0, no pulse.
  */
 @Composable
 fun CadenceDisplay(
     cadence: Int,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    musicBpm: Int? = null
 ) {
     val windowSize = LocalWindowSize.current
     val useCompact = compact || windowSize.shouldUseCompactVerticalLayout
     
     val padding = if (useCompact) 20.dp else 40.dp
     val fontSize = if (useCompact) 64.sp else 80.sp
-    
 
-    GradientCard(
-        modifier = modifier,
-        gradientColors = listOf(PrimaryOrange, PrimaryCoral, PrimaryCoral.copy(alpha = 0.9f)),
-        cornerRadius = 28.dp,
-        shadowElevation = 24.dp
+    BpmPulse(
+        bpm = musicBpm,
+        intensity = 0.02f,
+        enabled = musicBpm != null && musicBpm > 0
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(padding),
-            horizontalAlignment = Alignment.CenterHorizontally
+        GradientCard(
+            modifier = modifier,
+            gradientColors = listOf(PrimaryOrange, PrimaryCoral, PrimaryCoral.copy(alpha = 0.9f)),
+            cornerRadius = 28.dp,
+            shadowElevation = 24.dp
         ) {
-            Text(
-                text = "$cadence",
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = fontSize,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-3).sp
-                ),
-                color = Color.White
-            )
-            Spacer(modifier = Modifier.height(if (useCompact) 4.dp else 8.dp))
-            Text(
-                text = "STEPS PER MINUTE",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 3.sp
-                ),
-                color = Color.White.copy(alpha = 0.9f)
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(padding),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                PulsingNumber(
+                    value = cadence,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = fontSize,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-3).sp
+                    ),
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(if (useCompact) 4.dp else 8.dp))
+                Text(
+                    text = "STEPS PER MINUTE",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 3.sp
+                    ),
+                    color = Color.White.copy(alpha = 0.9f)
+                )
+            }
         }
     }
 }
