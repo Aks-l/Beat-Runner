@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ import com.bpmrun.feature.music.presentation.MusicSelectionScreen
 import com.bpmrun.feature.music.presentation.playlist.CreatePlaylistScreen
 import com.bpmrun.feature.music.presentation.playlist.PlaylistDetailScreen
 import com.bpmrun.feature.history.presentation.HistoryScreen
+import com.bpmrun.feature.settings.presentation.SettingsScreen
 
 private const val TRANSITION_DURATION = 300
 
@@ -157,6 +159,10 @@ fun BpmRunNavGraph(
             composable(Screen.History.route) {
                 HistoryScreen()
             }
+            
+            composable(Screen.Settings.route) {
+                SettingsScreen()
+            }
         }
     }
     }
@@ -175,6 +181,7 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
     object Running : Screen("running", "Run", Icons.Default.PlayArrow)
     object Music : Screen("music", "Music", Icons.Default.Search)
     object History : Screen("history", "History", Icons.AutoMirrored.Filled.List)
+    object Settings : Screen("settings", "Settings", Icons.Default.Settings)
     object Summary : Screen("summary/{sessionId}", "Summary", Icons.AutoMirrored.Filled.List) {
         fun createRoute(sessionId: String) = "summary/$sessionId"
     }
@@ -188,5 +195,6 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
 private val bottomNavItems = listOf(
     Screen.Running,
     Screen.Music,
-    Screen.History
+    Screen.History,
+    Screen.Settings
 )
