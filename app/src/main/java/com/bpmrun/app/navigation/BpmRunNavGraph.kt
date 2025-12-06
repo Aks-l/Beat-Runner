@@ -28,6 +28,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
 import com.bpmrun.core.ui.components.AnimatedBackground
+import com.bpmrun.core.ui.theme.LocalAppColors
 import com.bpmrun.feature.running.presentation.RunningScreen
 import com.bpmrun.feature.running.presentation.RunningViewModel
 import com.bpmrun.feature.music.presentation.MusicSelectionScreen
@@ -44,13 +45,18 @@ fun BpmRunNavGraph(
     navController: NavHostController = rememberNavController()
 ) {
     val runningViewModel: RunningViewModel = hiltViewModel()
+    val appColors = LocalAppColors.current
     
     AnimatedBackground {
         Scaffold(
             containerColor = Color.Transparent,
             bottomBar = {
                 NavigationBar(
-                    containerColor = Color.Black.copy(alpha = 0.3f)
+                    containerColor = if (appColors.isDark) {
+                        Color.Black.copy(alpha = 0.3f)
+                    } else {
+                        Color.White.copy(alpha = 0.7f)
+                    }
                 ) {
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
                     val currentDestination = navBackStackEntry?.destination
