@@ -109,104 +109,122 @@ class BeatDetector @Inject constructor(
             Log.d(TAG, "Will analyze ${analysisMs}ms, expecting ~$expectedSamples samples")
             
             val codec = MediaCodec.createDecoderByType(mime)
-            codec.configure(format, null, null, 0)
-            codec.start()
-            Log.d(TAG, "MediaCodec started")
             
-            val samples = mutableListOf<Float>()
-            val bufferInfo = MediaCodec.BufferInfo()
-            var inputDone = false
-            var outputDone = false
-            var lastProgressLog = 0
-            var noOutputCount = 0
-            val maxNoOutputIterations = 100  // Timeout after ~1 second of no output
-            
-            while (!outputDone && samples.size < expectedSamples) {
-                // Log progress every 25%
-                val progress = (samples.size * 100) / expectedSamples
-                if (progress >= lastProgressLog + 25) {
-                    Log.d(TAG, "Decoding progress: $progress% (${samples.size}/$expectedSamples samples)")
-                    lastProgressLog = progress
-                }
-                // Feed input
-                if (!inputDone) {
-                    val inputIndex = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
-                    if (inputIndex >= 0) {
-                        val inputBuffer = codec.getInputBuffer(inputIndex)!!
-                        val sampleSize = extractor.readSampleData(inputBuffer, 0)
-                        
-                        if (sampleSize < 0) {
-                            // End of file reached
-                            codec.queueInputBuffer(inputIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                            inputDone = true
-                            Log.d(TAG, "Input done: end of file")
-                        } else {
-                            val presentationTimeUs = extractor.sampleTime
+            try {
+                codec.configure(format, null, null, 0)
+                codec.start()
+                Log.d(TAG, "MediaCodec started")
+                
+                val samples = mutableListOf<Float>()
+                val bufferInfo = MediaCodec.BufferInfo()
+                var inputDone = false
+                var outputDone = false
+                var lastProgressLog = 0
+                var noOutputCount = 0
+                val maxNoOutputIterations = 100  // Timeout after ~1 second of no output
+                
+                while (!outputDone && samples.size < expectedSamples) {
+                    // Log progress every 25%
+                    val progress = (samples.size * 100) / expectedSamples
+                    if (progress >= lastProgressLog + 25) {
+                        Log.d(TAG, "Decoding progress: $progress% (${samples.size}/$expectedSamples samples)")
+                        lastProgressLog = progress
+                    }
+                    // Feed input
+                    if (!inputDone) {
+                        val inputIndex = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
+                        if (inputIndex >= 0) {
+                            val inputBuffer = codec.getInputBuffer(inputIndex)!!
+                            val sampleSize = extractor.readSampleData(inputBuffer, 0)
                             
-                            // If past analysis duration, signal end of stream
-                            if (presentationTimeUs > analysisMs * 1000) {
-                                // Queue the buffer as EOS to properly signal codec
+                            if (sampleSize < 0) {
+                                // End of file reached
                                 codec.queueInputBuffer(inputIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                                 inputDone = true
-                                Log.d(TAG, "Input done: reached analysis limit (${presentationTimeUs / 1000}ms)")
+                                Log.d(TAG, "Input done: end of file")
                             } else {
-                                codec.queueInputBuffer(inputIndex, 0, sampleSize, presentationTimeUs, 0)
-                                extractor.advance()
+                                val presentationTimeUs = extractor.sampleTime
+                                
+                                // If past analysis duration, signal end of stream
+                                if (presentationTimeUs > analysisMs * 1000) {
+                                    // Queue the buffer as EOS to properly signal codec
+                                    codec.queueInputBuffer(inputIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                                    inputDone = true
+                                    Log.d(TAG, "Input done: reached analysis limit (${presentationTimeUs / 1000}ms)")
+                                } else {
+                                    codec.queueInputBuffer(inputIndex, 0, sampleSize, presentationTimeUs, 0)
+                                    extractor.advance()
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Get output
+                    val outputIndex = codec.dequeueOutputBuffer(bufferInfo, CODEC_TIMEOUT_US)
+                    if (outputIndex >= 0) {
+                        noOutputCount = 0  // Reset timeout counter
+                        if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                            outputDone = true
+                            Log.d(TAG, "Output done: received EOS flag")
+                        }
+                        
+                        val outputBuffer = codec.getOutputBuffer(outputIndex)
+                        if (outputBuffer != null && bufferInfo.size > 0) {
+                            // Convert to float samples
+                            outputBuffer.position(bufferInfo.offset)
+                            outputBuffer.order(ByteOrder.nativeOrder())
+                            
+                            val shortBuffer = outputBuffer.asShortBuffer()
+                            val numSamples = bufferInfo.size / 2  // 16-bit audio
+                            
+                            for (i in 0 until numSamples step channels) {
+                                // Mix to mono
+                                var sample = 0f
+                                for (c in 0 until channels) {
+                                    if (i + c < numSamples) {
+                                        sample += shortBuffer.get(i + c) / 32768f
+                                    }
+                                }
+                                samples.add(sample / channels)
+                            }
+                        }
+                        codec.releaseOutputBuffer(outputIndex, false)
+                    } else if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
+                        if (inputDone) {
+                            // If input is done but no output, increment timeout counter
+                            noOutputCount++
+                            if (noOutputCount >= maxNoOutputIterations) {
+                                Log.w(TAG, "Timeout waiting for output, breaking with ${samples.size} samples")
+                                break
                             }
                         }
                     }
                 }
                 
-                // Get output
-                val outputIndex = codec.dequeueOutputBuffer(bufferInfo, CODEC_TIMEOUT_US)
-                if (outputIndex >= 0) {
-                    noOutputCount = 0  // Reset timeout counter
-                    if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
-                        outputDone = true
-                        Log.d(TAG, "Output done: received EOS flag")
-                    }
-                    
-                    val outputBuffer = codec.getOutputBuffer(outputIndex)
-                    if (outputBuffer != null && bufferInfo.size > 0) {
-                        // Convert to float samples
-                        outputBuffer.position(bufferInfo.offset)
-                        outputBuffer.order(ByteOrder.nativeOrder())
-                        
-                        val shortBuffer = outputBuffer.asShortBuffer()
-                        val numSamples = bufferInfo.size / 2  // 16-bit audio
-                        
-                        for (i in 0 until numSamples step channels) {
-                            // Mix to mono
-                            var sample = 0f
-                            for (c in 0 until channels) {
-                                if (i + c < numSamples) {
-                                    sample += shortBuffer.get(i + c) / 32768f
-                                }
-                            }
-                            samples.add(sample / channels)
-                        }
-                    }
-                    codec.releaseOutputBuffer(outputIndex, false)
-                } else if (inputDone) {
-                    // If input is done but no output, increment timeout counter
-                    noOutputCount++
-                    if (noOutputCount >= maxNoOutputIterations) {
-                        Log.w(TAG, "Timeout waiting for output, breaking with ${samples.size} samples")
-                        break
-                    }
+                Log.d(TAG, "Decoding complete: ${samples.size} samples")
+                
+                // Resample if needed
+                return if (sampleRate != ANALYSIS_SAMPLE_RATE) {
+                    Log.d(TAG, "Resampling from ${sampleRate}Hz to ${ANALYSIS_SAMPLE_RATE}Hz")
+                    resample(samples.toFloatArray(), sampleRate, ANALYSIS_SAMPLE_RATE)
+                } else {
+                    samples.toFloatArray()
                 }
-            }
-            
-            codec.stop()
-            codec.release()
-            Log.d(TAG, "Decoding complete: ${samples.size} samples")
-            
-            // Resample if needed
-            return if (sampleRate != ANALYSIS_SAMPLE_RATE) {
-                Log.d(TAG, "Resampling from ${sampleRate}Hz to ${ANALYSIS_SAMPLE_RATE}Hz")
-                resample(samples.toFloatArray(), sampleRate, ANALYSIS_SAMPLE_RATE)
-            } else {
-                samples.toFloatArray()
+            } catch (e: IllegalStateException) {
+                // MediaCodec in invalid state
+                Log.w(TAG, "MediaCodec released or in invalid state: ${e.message}")
+                return floatArrayOf()
+            } finally {
+                try {
+                    codec.stop()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Error stopping codec: ${e.message}")
+                }
+                try {
+                    codec.release()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Error releasing codec: ${e.message}")
+                }
             }
             
         } catch (e: Exception) {
