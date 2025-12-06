@@ -17,7 +17,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import com.bpmrun.core.ui.theme.DarkBackground
+import com.bpmrun.core.ui.theme.LocalAppColors
 import com.bpmrun.core.ui.theme.PrimaryOrange
 import com.bpmrun.core.ui.theme.AccentPurple
 import com.bpmrun.core.ui.theme.SecondaryTeal
@@ -26,6 +26,7 @@ import kotlin.math.sin
 
 /**
  * Animated gradient background with slowly orbiting color spots.
+ * Adapts to light/dark theme automatically.
  * 
  * @param modifier Modifier for the background container.
  * @param content Composable content to overlay on the background.
@@ -35,6 +36,9 @@ fun AnimatedBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val appColors = LocalAppColors.current
+    val isDark = appColors.isDark
+    
     val infiniteTransition = rememberInfiniteTransition(label = "bgAnim")
     
     // Primary glow orbit
@@ -59,10 +63,17 @@ fun AnimatedBackground(
         label = "gradientAngle2"
     )
     
+    // Glow alpha values - more subtle in light mode
+    val primaryAlpha = if (isDark) 0.28f else 0.15f
+    val primaryAlpha2 = if (isDark) 0.10f else 0.05f
+    val secondaryAlpha = if (isDark) 0.22f else 0.12f
+    val secondaryAlpha2 = if (isDark) 0.08f else 0.04f
+    val accentAlpha = if (isDark) 0.18f else 0.10f
+    
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(appColors.background)
             .drawBehind {
                 val width = size.width
                 val height = size.height
@@ -77,8 +88,8 @@ fun AnimatedBackground(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            PrimaryOrange.copy(alpha = 0.28f),
-                            PrimaryOrange.copy(alpha = 0.10f),
+                            PrimaryOrange.copy(alpha = primaryAlpha),
+                            PrimaryOrange.copy(alpha = primaryAlpha2),
                             Color.Transparent
                         ),
                         center = center1,
@@ -96,8 +107,8 @@ fun AnimatedBackground(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            SecondaryTeal.copy(alpha = 0.22f),
-                            SecondaryTeal.copy(alpha = 0.08f),
+                            SecondaryTeal.copy(alpha = secondaryAlpha),
+                            SecondaryTeal.copy(alpha = secondaryAlpha2),
                             Color.Transparent
                         ),
                         center = center2,
@@ -113,7 +124,7 @@ fun AnimatedBackground(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            AccentPurple.copy(alpha = 0.18f),
+                            AccentPurple.copy(alpha = accentAlpha),
                             Color.Transparent
                         ),
                         center = center3,

@@ -11,15 +11,21 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.bpmrun.app.navigation.BpmRunNavGraph
 import com.bpmrun.core.ui.theme.BpmRunTheme
 import com.bpmrun.core.ui.util.WindowSizeProvider
+import com.bpmrun.feature.settings.data.SettingsRepository
+import com.bpmrun.feature.settings.domain.model.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * Main activity and entry point for the BPM Run app.
@@ -34,6 +40,9 @@ import dagger.hilt.android.AndroidEntryPoint
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
     
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -80,7 +89,17 @@ class MainActivity : ComponentActivity() {
         requestRequiredPermissions()
         
         setContent {
-            BpmRunTheme {
+            val settings by settingsRepository.settingsFlow.collectAsState(
+                initial = com.bpmrun.feature.settings.domain.model.UserSettings()
+            )
+            val systemDarkTheme = isSystemInDarkTheme()
+            val darkTheme = when (settings.themeMode) {
+                ThemeMode.SYSTEM -> systemDarkTheme
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            
+            BpmRunTheme(darkTheme = darkTheme) {
                 WindowSizeProvider {
                     Surface(
                         modifier = Modifier.fillMaxSize(),

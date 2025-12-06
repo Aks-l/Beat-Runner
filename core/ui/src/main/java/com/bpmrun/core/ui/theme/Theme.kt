@@ -25,6 +25,10 @@ import androidx.compose.ui.platform.LocalView
  */
 @Immutable
 data class AppColors(
+    // Backgrounds
+    val background: Color = DarkBackground,
+    val isDark: Boolean = true,
+    
     // Card backgrounds
     val cardBackground: Color = DarkCard,
     val surfaceElevated: Color = DarkSurfaceElevated,
@@ -95,9 +99,11 @@ private val LightColorScheme = lightColorScheme(
  * Light theme app colors.
  */
 private val LightAppColors = AppColors(
+    background = LightBackground,
+    isDark = false,
     cardBackground = LightSurface,
     surfaceElevated = Color(0xFFF8F8FA),
-    glassBorder = Color(0x15000000),
+    glassBorder = Color(0x20000000),
     glassWhite = Color(0x0A000000),
     primaryGradient = listOf(PrimaryOrange, PrimaryCoral),
     secondaryGradient = listOf(SecondaryCyan, SecondaryTeal),

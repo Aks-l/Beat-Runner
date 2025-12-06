@@ -34,6 +34,7 @@ dependencies {
     implementation(project(":core:sensors"))
     implementation(project(":core:audio"))
     implementation(project(":core:ui"))
+    implementation(project(":feature:settings"))
     
     // Compose
     implementation(platform(libs.compose.bom))

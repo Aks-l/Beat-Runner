@@ -37,6 +37,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -138,6 +140,17 @@ fun RunningContent(
     onSetTargetBpm: (Int) -> Unit
 ) {
     val windowSize = LocalWindowSize.current
+    
+    // Keep screen on when running and setting is enabled
+    val view = LocalView.current
+    DisposableEffect(state.isRunning, state.keepScreenOn) {
+        if (state.isRunning && state.keepScreenOn) {
+            view.keepScreenOn = true
+        }
+        onDispose {
+            view.keepScreenOn = false
+        }
+    }
     
     if (windowSize.shouldUseSideBySideLayout) {
         // Landscape layout: side-by-side with cadence on left, controls on right

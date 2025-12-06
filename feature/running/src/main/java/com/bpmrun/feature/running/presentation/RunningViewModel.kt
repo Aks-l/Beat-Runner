@@ -13,6 +13,7 @@ import com.bpmrun.feature.running.domain.usecase.StartRunUseCase
 import com.bpmrun.feature.running.domain.usecase.StopRunUseCase
 import com.bpmrun.feature.running.service.RunningService
 import com.bpmrun.core.common.util.calculateCalories
+import com.bpmrun.feature.settings.data.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -48,7 +49,8 @@ class RunningViewModel @Inject constructor(
     private val stopRunUseCase: StopRunUseCase,
     private val cadenceDetector: CadenceDetector,
     private val audioEngine: AudioEngine,
-    private val locationTracker: com.bpmrun.core.sensors.location.LocationTracker
+    private val locationTracker: com.bpmrun.core.sensors.location.LocationTracker,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
     
     private val _state = MutableStateFlow(RunningScreenState())
@@ -68,6 +70,7 @@ class RunningViewModel @Inject constructor(
     private val minCadenceForTempoSync = 40 // Don't adjust tempo below this cadence
     
     init {
+        loadUserSettings()
         observeCadence()
         observeAudioPlayback()
         observeAudioPosition()
@@ -76,6 +79,23 @@ class RunningViewModel @Inject constructor(
         startTempoSmoother()
         startPaceUpdater()
         startCalorieUpdater()
+    }
+    
+    /**
+     * Loads user settings and applies them to the initial state.
+     */
+    private fun loadUserSettings() {
+        viewModelScope.launch {
+            settingsRepository.settingsFlow.first().let { settings ->
+                _state.update { state ->
+                    state.copy(
+                        targetBpm = settings.defaultTargetBpm,
+                        isTempoMatchEnabled = settings.tempoMatchEnabledByDefault,
+                        keepScreenOn = settings.keepScreenOn
+                    )
+                }
+            }
+        }
     }
     
     private fun observeCadence() {
@@ -718,6 +738,7 @@ class RunningViewModel @Inject constructor(
  * @property isPlaying Whether music is currently playing.
  * @property tempoMode Current tempo mode (Auto syncs to cadence, Manual uses target BPM).
  * @property targetBpm User-specified target BPM for manual mode.
+ * @property keepScreenOn Whether to keep the screen on during runs.
  */
 data class RunningScreenState(
     val isLoading: Boolean = false,
@@ -746,5 +767,6 @@ data class RunningScreenState(
     val errorMessage: String? = null, // Error message to display to user
     val showAveragePace: Boolean = true, // Toggle between average and current pace display
     val tempoMode: TempoMode = TempoMode.AUTO, // Auto (cadence-based) or Manual (user BPM)
-    val targetBpm: Int = 150 // User-specified target BPM for manual mode
+    val targetBpm: Int = 160, // User-specified target BPM for manual mode (default from settings)
+    val keepScreenOn: Boolean = true // Whether to keep screen on during runs
 )
