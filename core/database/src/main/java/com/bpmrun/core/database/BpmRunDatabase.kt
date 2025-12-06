@@ -6,10 +6,13 @@ import androidx.room.TypeConverters
 import com.bpmrun.core.database.converter.Converters
 import com.bpmrun.core.database.dao.BpmSegmentDao
 import com.bpmrun.core.database.dao.CadenceDao
+import com.bpmrun.core.database.dao.PlaylistDao
 import com.bpmrun.core.database.dao.RunDao
 import com.bpmrun.core.database.dao.TrackDao
 import com.bpmrun.core.database.entity.BpmSegmentEntity
 import com.bpmrun.core.database.entity.CadencePointEntity
+import com.bpmrun.core.database.entity.PlaylistEntity
+import com.bpmrun.core.database.entity.PlaylistTrackCrossRef
 import com.bpmrun.core.database.entity.RunSessionEntity
 import com.bpmrun.core.database.entity.TrackEntity
 
@@ -17,7 +20,7 @@ import com.bpmrun.core.database.entity.TrackEntity
  * Room database for the BPM Run application.
  *
  * Contains all tables for persisting run sessions, cadence history, music tracks,
- * and BPM segment data.
+ * playlists, and BPM segment data.
  * Provided as a singleton via Hilt dependency injection.
  *
  * ## Tables
@@ -25,6 +28,8 @@ import com.bpmrun.core.database.entity.TrackEntity
  * - `cadence_points` - Per-session cadence history ([CadencePointEntity])
  * - `tracks` - Cached music track metadata ([TrackEntity])
  * - `bpm_segments` - BPM segments for variable-tempo tracks ([BpmSegmentEntity])
+ * - `playlists` - User-created playlists ([PlaylistEntity])
+ * - `playlist_tracks` - Playlist-track associations ([PlaylistTrackCrossRef])
  *
  * @see DatabaseModule for Hilt provider configuration.
  */
@@ -33,9 +38,11 @@ import com.bpmrun.core.database.entity.TrackEntity
         RunSessionEntity::class,
         CadencePointEntity::class,
         TrackEntity::class,
-        BpmSegmentEntity::class
+        BpmSegmentEntity::class,
+        PlaylistEntity::class,
+        PlaylistTrackCrossRef::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -51,4 +58,7 @@ abstract class BpmRunDatabase : RoomDatabase() {
 
     /** DAO for BPM segment operations. */
     abstract fun bpmSegmentDao(): BpmSegmentDao
+
+    /** DAO for playlist operations. */
+    abstract fun playlistDao(): PlaylistDao
 }
