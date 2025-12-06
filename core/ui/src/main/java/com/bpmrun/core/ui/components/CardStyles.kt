@@ -222,15 +222,25 @@ fun AccentCard(
             .shadow(
                 elevation = shadowElevation,
                 shape = shape,
-                ambientColor = accentColor.copy(alpha = 0.15f),
-                spotColor = accentColor.copy(alpha = 0.15f)
+                ambientColor = accentColor.copy(alpha = 0.25f),
+                spotColor = accentColor.copy(alpha = 0.25f)
             )
             .clip(shape)
-            .background(appColors.cardBackground)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        appColors.cardBackground,
+                        appColors.cardBackground.copy(alpha = 0.85f)
+                    )
+                )
+            )
             .border(
                 width = CardDefaults.borderWidth,
                 brush = Brush.verticalGradient(
-                    colors = listOf(appColors.glassBorder, appColors.glassBorder.copy(alpha = 0.05f))
+                    colors = listOf(
+                        accentColor.copy(alpha = 0.3f),
+                        appColors.glassBorder.copy(alpha = 0.1f)
+                    )
                 ),
                 shape = shape
             )
