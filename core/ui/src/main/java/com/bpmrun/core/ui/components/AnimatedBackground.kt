@@ -13,18 +13,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.bpmrun.core.ui.theme.DarkBackground
-import com.bpmrun.core.ui.theme.PrimaryCoral
 import com.bpmrun.core.ui.theme.PrimaryOrange
+import com.bpmrun.core.ui.theme.AccentPurple
 import com.bpmrun.core.ui.theme.SecondaryTeal
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Animated gradient background with slowly shifting colors.
+ * Animated gradient background with slowly orbiting color spots.
  * 
  * @param modifier Modifier for the background container.
  * @param content Composable content to overlay on the background.
@@ -36,58 +37,90 @@ fun AnimatedBackground(
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "bgAnim")
     
+    // Primary glow orbit
     val angle by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 20000, easing = LinearEasing),
+            animation = tween(durationMillis = 25000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "gradientAngle"
     )
     
-    val radians = Math.toRadians(angle.toDouble())
-    val centerX = 0.5f + 0.3f * cos(radians).toFloat()
-    val centerY = 0.5f + 0.3f * sin(radians).toFloat()
+    // Secondary glow orbit
+    val angle2 by infiniteTransition.animateFloat(
+        initialValue = 360f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 35000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "gradientAngle2"
+    )
     
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(DarkBackground)
-        )
-        
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(DarkBackground)
+            .drawBehind {
+                val width = size.width
+                val height = size.height
+                
+                // Primary orange/coral glow
+                val rad1 = Math.toRadians(angle.toDouble())
+                val center1 = Offset(
+                    x = width * (0.5f + 0.35f * cos(rad1).toFloat()),
+                    y = height * (0.5f + 0.35f * sin(rad1).toFloat())
+                )
+                
+                drawCircle(
+                    brush = Brush.radialGradient(
                         colors = listOf(
-                            PrimaryOrange.copy(alpha = 0.06f),
+                            PrimaryOrange.copy(alpha = 0.28f),
+                            PrimaryOrange.copy(alpha = 0.10f),
                             Color.Transparent
                         ),
-                        center = Offset(centerX, centerY),
-                        radius = 800f
+                        center = center1,
+                        radius = width * 0.65f
                     )
                 )
-        )
-        
-        // Second gradient
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
+                
+                // Secondary teal glow
+                val rad2 = Math.toRadians(angle2.toDouble())
+                val center2 = Offset(
+                    x = width * (0.5f + 0.3f * cos(rad2).toFloat()),
+                    y = height * (0.5f + 0.3f * sin(rad2).toFloat())
+                )
+                
+                drawCircle(
+                    brush = Brush.radialGradient(
                         colors = listOf(
-                            SecondaryTeal.copy(alpha = 0.04f),
+                            SecondaryTeal.copy(alpha = 0.22f),
+                            SecondaryTeal.copy(alpha = 0.08f),
                             Color.Transparent
                         ),
-                        center = Offset(1f - centerX, 1f - centerY),
-                        radius = 600f
+                        center = center2,
+                        radius = width * 0.55f
                     )
                 )
-        )
-        
-        content()
-    }
+                
+                val center3 = Offset(
+                    x = width * (0.3f + 0.2f * sin(rad1 * 0.5).toFloat()),
+                    y = height * (0.7f + 0.15f * cos(rad1 * 0.5).toFloat())
+                )
+                
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            AccentPurple.copy(alpha = 0.18f),
+                            Color.Transparent
+                        ),
+                        center = center3,
+                        radius = width * 0.45f
+                    )
+                )
+            },
+        content = content
+    )
 }
