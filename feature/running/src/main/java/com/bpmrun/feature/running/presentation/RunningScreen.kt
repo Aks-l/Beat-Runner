@@ -232,10 +232,12 @@ private fun RunningContentPortrait(
             onSetTargetBpm = onSetTargetBpm
         )
         
-        // Large cadence display
+        // Large cadence display - pulses to effective playback BPM (trackBpm * tempo multiplier)
+        val effectiveBpm = state.trackBpm?.let { (it * state.currentTempo).toInt() }
         CadenceDisplay(
             cadence = state.cadence,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            musicBpm = if (state.isPlaying) effectiveBpm else null
         )
         
         // Statistics grid
@@ -286,10 +288,12 @@ private fun RunningContentLandscape(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val effectiveBpm = state.trackBpm?.let { (it * state.currentTempo).toInt() }
             CadenceDisplay(
                 cadence = state.cadence,
                 modifier = Modifier.fillMaxWidth(),
-                compact = true
+                compact = true,
+                musicBpm = if (state.isPlaying) effectiveBpm else null
             )
             
             Spacer(modifier = Modifier.height(12.dp))
