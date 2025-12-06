@@ -66,6 +66,7 @@ dependencies {
     implementation(project(":feature:running"))
     implementation(project(":feature:music"))
     implementation(project(":feature:history"))
+    implementation(project(":feature:settings"))
 
     // Core Android
     implementation(libs.core.ktx)
