@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bpmrun.core.ui.theme.*
-import com.bpmrun.feature.settings.domain.model.CadenceSmoothingLevel
 import com.bpmrun.feature.settings.domain.model.ThemeMode
 import com.bpmrun.feature.settings.domain.model.UserSettings
 
@@ -96,13 +95,6 @@ fun SettingsScreen(
                     subtitle = "Start runs with tempo sync enabled",
                     checked = settings.tempoMatchEnabledByDefault,
                     onCheckedChange = viewModel::setTempoMatchEnabledByDefault
-                )
-                
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                CadenceSmoothingSelector(
-                    currentLevel = settings.cadenceSmoothingLevel,
-                    onLevelSelected = viewModel::setCadenceSmoothingLevel
                 )
             }
             
@@ -314,78 +306,6 @@ private fun DefaultBpmSetting(
         ) {
             Text("60", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.5f))
             Text("220", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.5f))
-        }
-    }
-}
-
-/**
- * Cadence smoothing level selector
- * 
- * @param currentLevel Currently selected smoothing level
- * @param onLevelSelected Callback when a level is selected
- */
-@Composable
-private fun CadenceSmoothingSelector(
-    currentLevel: CadenceSmoothingLevel,
-    onLevelSelected: (CadenceSmoothingLevel) -> Unit
-) {
-    Column {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(bottom = 12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Tune,
-                contentDescription = null,
-                tint = PrimaryOrange,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = "Cadence Smoothing",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White
-                )
-                Text(
-                    text = "Balance between responsiveness and stability",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.6f)
-                )
-            }
-        }
-        
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CadenceSmoothingLevel.entries.forEach { level ->
-                val isSelected = level == currentLevel
-                val shape = RoundedCornerShape(12.dp)
-                
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(shape)
-                        .background(
-                            if (isSelected) {
-                                Brush.linearGradient(listOf(SecondaryCyan, SecondaryTeal))
-                            } else {
-                                Brush.linearGradient(listOf(DarkSurfaceVariant, DarkSurfaceVariant))
-                            }
-                        )
-                        .clickable { onLevelSelected(level) }
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = level.name.lowercase().replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (isSelected) Color.Black else Color.White.copy(alpha = 0.7f),
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                    )
-                }
-            }
         }
     }
 }

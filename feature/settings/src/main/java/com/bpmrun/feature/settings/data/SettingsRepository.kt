@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
-import com.bpmrun.feature.settings.domain.model.CadenceSmoothingLevel
 import com.bpmrun.feature.settings.domain.model.ThemeMode
 import com.bpmrun.feature.settings.domain.model.UserSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -28,7 +27,6 @@ class SettingsRepository @Inject constructor(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DEFAULT_TARGET_BPM = intPreferencesKey("default_target_bpm")
         val TEMPO_MATCH_ENABLED_BY_DEFAULT = booleanPreferencesKey("tempo_match_enabled_by_default")
-        val CADENCE_SMOOTHING_LEVEL = stringPreferencesKey("cadence_smoothing_level")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
     }
     
@@ -50,9 +48,6 @@ class SettingsRepository @Inject constructor(
                     ?: ThemeMode.DARK,
                 defaultTargetBpm = preferences[PreferencesKeys.DEFAULT_TARGET_BPM] ?: 160,
                 tempoMatchEnabledByDefault = preferences[PreferencesKeys.TEMPO_MATCH_ENABLED_BY_DEFAULT] ?: true,
-                cadenceSmoothingLevel = preferences[PreferencesKeys.CADENCE_SMOOTHING_LEVEL]
-                    ?.let { CadenceSmoothingLevel.valueOf(it) }
-                    ?: CadenceSmoothingLevel.MEDIUM,
                 keepScreenOn = preferences[PreferencesKeys.KEEP_SCREEN_ON] ?: true
             )
         }
@@ -87,17 +82,6 @@ class SettingsRepository @Inject constructor(
     suspend fun setTempoMatchEnabledByDefault(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.TEMPO_MATCH_ENABLED_BY_DEFAULT] = enabled
-        }
-    }
-    
-    /**
-     * Update the cadence smoothing level
-     * 
-     * @param level The new smoothing level to set
-     */
-    suspend fun setCadenceSmoothingLevel(level: CadenceSmoothingLevel) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.CADENCE_SMOOTHING_LEVEL] = level.name
         }
     }
     

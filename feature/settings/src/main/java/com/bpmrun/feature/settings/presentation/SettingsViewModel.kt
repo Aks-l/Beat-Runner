@@ -3,7 +3,6 @@ package com.bpmrun.feature.settings.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bpmrun.feature.settings.data.SettingsRepository
-import com.bpmrun.feature.settings.domain.model.CadenceSmoothingLevel
 import com.bpmrun.feature.settings.domain.model.ThemeMode
 import com.bpmrun.feature.settings.domain.model.UserSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -63,17 +62,6 @@ class SettingsViewModel @Inject constructor(
     fun setTempoMatchEnabledByDefault(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.setTempoMatchEnabledByDefault(enabled)
-        }
-    }
-    
-    /**
-     * Update the cadence smoothing level
-     * 
-     * @param level The new smoothing level to set
-     */
-    fun setCadenceSmoothingLevel(level: CadenceSmoothingLevel) {
-        viewModelScope.launch {
-            settingsRepository.setCadenceSmoothingLevel(level)
         }
     }
     
