@@ -1,5 +1,7 @@
 package com.bpmrun.core.common.util
 
+import com.bpmrun.core.common.constants.Constants
+
 /**
  * Extension functions for formatting running metrics and values.
  *
@@ -54,12 +56,13 @@ fun Double.toPaceString(): String {
  * Checks if a cadence value is within a typical running range.
  *
  * Normal running cadence is typically 150-180 SPM, with the valid
- * range extended to 120-220 to accommodate different running styles.
+ * range extended to accommodate walking and different running styles.
+ * Uses [Constants.MIN_CADENCE] and [Constants.MAX_CADENCE].
  *
- * @return True if cadence is between 120 and 220 SPM.
+ * @return True if cadence is between MIN_CADENCE and MAX_CADENCE SPM.
  */
 fun Int.isValidCadence(): Boolean {
-    return this in 120..220
+    return this in Constants.MIN_CADENCE..Constants.MAX_CADENCE
 }
 
 /**

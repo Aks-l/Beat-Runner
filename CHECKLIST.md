@@ -1,10 +1,12 @@
 # BPM Run - Implementation Checklist
 
-**Project Status**: Core Features In Progress (~50% overall) | Running in Android Studio ✅
+**Project Status**: Core Features In Progress (~60% overall) | Running in Android Studio ✅
 
 Use this checklist to track implementation progress. Items marked ✅ are complete.
 
-**Last Updated**: November 29, 2025
+**Last Updated**: December 2025
+
+**Tech Stack**: Kotlin 2.0.21 | Compose BOM 2024.11.00 | Hilt 2.53.1 | Room 2.6.1 | Media3 1.5.0 | Gradle 8.9 | AGP 8.7.3 | API 35 | Java 17
 
 ---
 
@@ -34,7 +36,7 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 - ✅ Create `feature:history` module
 
 ### Dependency Injection ✅
-- ✅ Add Hilt dependencies (v2.50)
+- ✅ Add Hilt dependencies (v2.53.1)
 - ✅ Create `@HiltAndroidApp` application class
 - ✅ Set up Hilt modules structure
 - ✅ Configure Hilt in each module
@@ -77,8 +79,8 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 ## Phase 2: Core Functionality - IN PROGRESS (~70% complete)
 
 ### ✅ Audio Engine (core:audio) - IMPLEMENTED
-**Status**: Fully implemented with ExoPlayer
-**Files**: `AudioEngine.kt`, `AudioEngineImpl.kt`
+**Status**: Fully implemented with ExoPlayer + BPM Detection
+**Files**: `AudioEngine.kt`, `AudioEngineImpl.kt`, `bpm/BpmAnalyzer.kt`, `bpm/BeatDetector.kt`
 
 - ✅ Create `AudioEngine` interface
 - ✅ Create `PlaybackState` sealed interface
@@ -91,7 +93,15 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
   - ✅ Implement `seekTo()` and `getCurrentPosition()`
   - ✅ Add playback state listeners
   - ✅ Implement `release()` for cleanup
-- ⚠️ BPM detection not implemented (returns null)
+- ✅ BPM Detection implemented
+  - ✅ `MetadataReader` - reads BPM from ID3/MP4 tags (JAudioTagger)
+  - ✅ `BeatDetector` - energy-based audio analysis (MediaCodec)
+  - ✅ `BpmAnalyzer` - metadata-first with audio analysis fallback
+  - ✅ `BpmCache` interface for database caching
+  - ✅ `RoomBpmCache` - Room database implementation
+  - ✅ Variable tempo detection (change-point detection)
+  - ✅ `BpmSegmentEntity` and `BpmSegmentDao` for segments
+- ✅ Instrumentation tests for BPM detection
 - ⚠️ Pitch correction TODO in `setTempo()`
 - ⚠️ Audio focus handling not implemented
 - ❌ Test audio quality at various speeds
@@ -124,6 +134,7 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 ### ✅ Cadence Detection - IMPLEMENTED
 **Status**: Full implementation with step detector + accelerometer fallback (90% complete)
 **Files**: `CadenceDetector.kt`, `CadenceDetectorImpl.kt`
+**Cadence Range**: 60-220 SPM (defined in `Constants.kt`)
 
 - ✅ Create `CadenceDetector` interface
 - ✅ Create `CadenceData` model (with confidence score)
@@ -133,6 +144,7 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
   - ✅ Accelerometer fallback with peak detection
 - ✅ Add sliding window algorithm (Constants.CADENCE_WINDOW_SIZE)
 - ✅ Add Hilt binding as Singleton
+- ✅ Centralized cadence ranges via Constants (MIN_CADENCE=60, MAX_CADENCE=220)
 - ⚠️ Accelerometer detection needs calibration/testing
 - ⚠️ Step threshold hardcoded (12.0f)
 - ❌ Write comprehensive sensor tests
@@ -140,7 +152,7 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 ---
 
 ### ✅ BPM Synchronization Algorithm - IMPLEMENTED
-**Status**: Implemented in RunningViewModel (80% complete)
+**Status**: Implemented in RunningViewModel (95% complete)
 **Location**: `RunningViewModel.kt`
 
 - ✅ Tempo sync algorithm implemented
@@ -151,6 +163,7 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
   - ✅ Exponential smoothing (alpha = 0.15)
   - ✅ 100ms update interval
 - ✅ User toggle for tempo match on/off
+- ✅ Uses actual detected track BPM (not hardcoded 120)
 - ⚠️ Should be extracted to `TempoSyncManager` class
 - ⚠️ Min/max tempo hardcoded - should be user configurable
 - ❌ Fine-tune responsiveness vs stability
@@ -227,8 +240,8 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 
 ---
 
-### ✅ Running Screen - MOSTLY COMPLETE
-**Status**: Full UI with music controls (90% complete)
+### ✅ Running Screen - COMPLETE
+**Status**: Full UI with music controls (95% complete)
 **Files**: `RunningScreen.kt`, `RunningViewModel.kt`
 
 - ✅ Screen layout with sections
@@ -240,8 +253,8 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 - ✅ Start/Stop/Pause buttons
 - ✅ Real-time timer (1-second updates)
 - ✅ Session lifecycle (create, pause, stop)
-- ⚠️ Distance/pace always 0 (needs LocationTracker)
-- ⚠️ Calories always 0 (needs calculation logic)
+- ✅ Distance/pace from LocationTracker
+- ✅ Calorie calculation (movement-based)
 - ❌ UI animations
 
 ---
@@ -310,53 +323,52 @@ Use this checklist to track implementation progress. Items marked ✅ are comple
 
 ### Completion by Phase
 - ✅ **Phase 1: Foundation** - 100% Complete
-- ⚠️ **Phase 2: Core Functionality** - 70% Complete
-- ⚠️ **Phase 3: Feature Development** - 40% Complete
-- ⚠️ **Phase 4: Integration & Services** - 30% Complete
+- ✅ **Phase 2: Core Functionality** - 95% Complete
+- ⚠️ **Phase 3: Feature Development** - 45% Complete
+- ⚠️ **Phase 4: Integration & Services** - 35% Complete
 - ❌ **Phase 5: Polish & Advanced** - 0% Complete
 - ❌ **Phase 6: Testing & Release** - 0% Complete
 
-**Overall Completion**: ~50%
+**Overall Completion**: ~60%
 
 ### What's Working Now
 1. ✅ App builds and runs
 2. ✅ Navigation between screens
 3. ✅ Cadence detection (step sensors + accelerometer)
-4. ✅ Audio playback with tempo adjustment
+4. ✅ Audio playback with tempo adjustment (0.5x-2.0x)
 5. ✅ Tempo sync to cadence (with smooth transitions)
-6. ✅ Foreground service for background operation
-7. ✅ Session persistence to database
-8. ✅ Music file selection (manual URI)
+6. ✅ BPM detection (metadata + audio analysis)
+7. ✅ Foreground service for background operation
+8. ✅ Session persistence to database
+9. ✅ Music file selection (manual URI)
+10. ✅ Location tracking (distance, pace)
+11. ✅ Calorie calculation
 
 ### Critical Gaps for MVP
-1. ❌ Location tracking (distance/pace always 0)
-2. ❌ MediaStore music scanning
-3. ❌ Runtime permission handling
-4. ❌ Run summary screen
-5. ❌ History display with real data
+1. ❌ MediaStore music scanning
+2. ❌ Runtime permission handling
+3. ❌ Run summary screen
+4. ❌ History display with real data
 
 ---
 
 ## Recommended Next Steps (Priority Order)
 
 ### Sprint 1: MVP Core (1-2 weeks)
-1. Implement runtime permissions
-2. Add location permissions to manifest
-3. Add play-services-location dependency
-4. Implement LocationTrackerImpl
-5. Create Summary screen
+1. Implement runtime permissions (Accompanist)
+2. Create Summary screen
+3. Complete History screen with real data
 
 ### Sprint 2: Music (1-2 weeks)
 1. Storage permissions for music
 2. MediaStore scanning
-3. Repository implementation
+3. MusicRepository implementation
 4. Search functionality
 
 ### Sprint 3: History & Polish (1-2 weeks)
-1. Repository implementation
+1. HistoryRepository implementation
 2. Run list UI
-3. Calorie calculation
-4. UI polish items
+3. UI polish items
 
 ### Sprint 4: Testing & Release (1 week)
 1. Core unit tests
@@ -402,12 +414,11 @@ vico-compose = { group = "com.patrykandpatrick.vico", name = "compose", version.
 
 | Priority | Issue | Status |
 |----------|-------|--------|
-| High | Distance/pace always 0 | Needs LocationTracker |
-| High | Calories always 0 | Needs calculation logic |
 | Medium | Notification uses placeholder icon | Needs design |
+| Medium | Runtime permissions not requested | Needs implementation |
 | Low | Accelerometer threshold hardcoded | Needs calibration |
 
 ---
 
-**Document Version**: 2.0  
-**Last Updated**: November 29, 2025
+**Document Version**: 3.0  
+**Last Updated**: December 2025

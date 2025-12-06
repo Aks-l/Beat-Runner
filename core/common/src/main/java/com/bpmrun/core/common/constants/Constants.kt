@@ -8,7 +8,7 @@ package com.bpmrun.core.common.constants
  */
 object Constants {
     /** Minimum cadence threshold (SPM) before tempo sync activates. */
-    const val MIN_CADENCE = 120
+    const val MIN_CADENCE = 60
     /** Maximum valid cadence (SPM) - values above this are clamped. */
     const val MAX_CADENCE = 220
     /** Lower bound of optimal running cadence range (SPM). */

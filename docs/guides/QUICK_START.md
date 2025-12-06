@@ -23,10 +23,12 @@ Download and install Android Studio Hedgehog or newer:
 - Download the appropriate version for Windows
 - Run the installer and follow the setup wizard
 
-#### JDK 17
-- Android Studio includes JDK, but verify version:
+#### JDK 17 (Required)
+> **Important:** This project requires JDK 17 specifically.
+- Android Studio includes embedded JDK which will be used automatically
+- For command-line builds, set JAVA_HOME to JDK 17
 - Go to `File > Project Structure > SDK Location`
-- Ensure JDK version is 17 or higher
+- Ensure JDK version is 17
 
 #### Git
 If not already installed:
@@ -39,8 +41,8 @@ If not already installed:
    - Open Android Studio
    - Go to `Tools > SDK Manager`
    - In "SDK Platforms", install:
-     - Android 14.0 (API 34)
-     - Android 8.0 (API 26)
+     - Android 15 (API 35) - Target SDK
+     - Android 8.0 (API 26) - Minimum SDK
    - In "SDK Tools", ensure these are installed:
      - Android SDK Build-Tools
      - Android Emulator
@@ -88,16 +90,18 @@ Create the root `build.gradle.kts`:
 
 ```kotlin
 // File: build.gradle.kts
+// Note: Actual versions are managed in gradle/libs.versions.toml
 plugins {
-    id("com.android.application") version "8.3.0" apply false
-    id("com.android.library") version "8.3.0" apply false
-    id("org.jetbrains.kotlin.android") version "1.9.22" apply false
-    id("com.google.dagger.hilt.android") version "2.50" apply false
-    id("com.google.devtools.ksp") version "1.9.22-1.0.17" apply false
+    id("com.android.application") version "8.7.3" apply false
+    id("com.android.library") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+    id("com.google.dagger.hilt.android") version "2.53.1" apply false
+    id("com.google.devtools.ksp") version "2.0.21-1.0.28" apply false
 }
 
 tasks.register("clean", Delete::class) {
-    delete(rootProject.buildDir)
+    delete(layout.buildDirectory)
 }
 ```
 
@@ -145,6 +149,14 @@ android.nonTransitiveRClass=true
 kotlin.code.style=official
 org.gradle.parallel=true
 org.gradle.caching=true
+
+# SDK Versions (centralized)
+compileSdk=35
+minSdk=26
+targetSdk=35
+
+# Java/JVM Version
+javaVersion=17
 ```
 
 ### Step 3: Create Version Catalog
@@ -153,14 +165,15 @@ Create `gradle/libs.versions.toml`:
 
 ```toml
 [versions]
-agp = "8.3.0"
-kotlin = "1.9.22"
-compose = "1.5.4"
-composeBom = "2024.02.00"
-hilt = "2.50"
+agp = "8.7.3"
+kotlin = "2.0.21"
+compose = "1.7.5"
+composeBom = "2024.11.00"
+hilt = "2.53.1"
 room = "2.6.1"
-coroutines = "1.8.0"
-lifecycle = "2.7.0"
+coroutines = "1.9.0"
+lifecycle = "2.8.7"
+ksp = "2.0.21-1.0.28"
 
 [libraries]
 # Compose

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.bpmrun.core.common.constants.Constants
 import com.bpmrun.core.database.BpmRunDatabase
+import com.bpmrun.core.database.dao.BpmSegmentDao
 import com.bpmrun.core.database.dao.CadenceDao
 import com.bpmrun.core.database.dao.RunDao
 import com.bpmrun.core.database.dao.TrackDao
@@ -78,5 +79,16 @@ object DatabaseModule {
     @Provides
     fun provideTrackDao(database: BpmRunDatabase): TrackDao {
         return database.trackDao()
+    }
+
+    /**
+     * Provides the [BpmSegmentDao] for BPM segment database operations
+     *
+     * @param database The database instance
+     * @return The DAO for BPM segment operations
+     */
+    @Provides
+    fun provideBpmSegmentDao(database: BpmRunDatabase): BpmSegmentDao {
+        return database.bpmSegmentDao()
     }
 }

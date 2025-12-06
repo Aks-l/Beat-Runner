@@ -4,9 +4,11 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.bpmrun.core.database.converter.Converters
+import com.bpmrun.core.database.dao.BpmSegmentDao
 import com.bpmrun.core.database.dao.CadenceDao
 import com.bpmrun.core.database.dao.RunDao
 import com.bpmrun.core.database.dao.TrackDao
+import com.bpmrun.core.database.entity.BpmSegmentEntity
 import com.bpmrun.core.database.entity.CadencePointEntity
 import com.bpmrun.core.database.entity.RunSessionEntity
 import com.bpmrun.core.database.entity.TrackEntity
@@ -14,13 +16,15 @@ import com.bpmrun.core.database.entity.TrackEntity
 /**
  * Room database for the BPM Run application.
  *
- * Contains all tables for persisting run sessions, cadence history, and music tracks.
+ * Contains all tables for persisting run sessions, cadence history, music tracks,
+ * and BPM segment data.
  * Provided as a singleton via Hilt dependency injection.
  *
  * ## Tables
  * - `run_sessions` - Running session records ([RunSessionEntity])
  * - `cadence_points` - Per-session cadence history ([CadencePointEntity])
  * - `tracks` - Cached music track metadata ([TrackEntity])
+ * - `bpm_segments` - BPM segments for variable-tempo tracks ([BpmSegmentEntity])
  *
  * @see DatabaseModule for Hilt provider configuration.
  */
@@ -28,7 +32,8 @@ import com.bpmrun.core.database.entity.TrackEntity
     entities = [
         RunSessionEntity::class,
         CadencePointEntity::class,
-        TrackEntity::class
+        TrackEntity::class,
+        BpmSegmentEntity::class
     ],
     version = 2,
     exportSchema = true
@@ -43,4 +48,7 @@ abstract class BpmRunDatabase : RoomDatabase() {
 
     /** DAO for music track operations. */
     abstract fun trackDao(): TrackDao
+
+    /** DAO for BPM segment operations. */
+    abstract fun bpmSegmentDao(): BpmSegmentDao
 }

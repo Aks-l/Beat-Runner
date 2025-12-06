@@ -5,19 +5,19 @@ plugins {
 
 android {
     namespace = "com.bpmrun.core.testing"
-    compileSdk = 34
+    compileSdk = properties["compileSdk"].toString().toInt()
 
     defaultConfig {
-        minSdk = 26
+        minSdk = properties["minSdk"].toString().toInt()
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.toVersion(properties["javaVersion"].toString())
+        targetCompatibility = JavaVersion.toVersion(properties["javaVersion"].toString())
     }
 
     kotlinOptions {
-        jvmTarget = "17"
+        jvmTarget = properties["javaVersion"].toString()
     }
 }
 

@@ -3,11 +3,14 @@ package com.bpmrun.core.audio
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.bpmrun.core.audio.bpm.BpmAnalyzer
+import com.bpmrun.core.common.constants.Constants
 import com.bpmrun.core.common.result.Result
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +40,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class AudioEngineImpl @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val bpmAnalyzer: BpmAnalyzer
 ) : AudioEngine {
     
     private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
@@ -45,6 +49,15 @@ class AudioEngineImpl @Inject constructor(
     private var player: ExoPlayer? = null
     private var currentTempo = 1.0f
     private var currentTrack: Track? = null
+    private var lastTempoChangeTime = 0L
+    
+    companion object {
+        private const val TAG = "AudioEngine"
+        /** Minimum time between tempo changes to avoid Sonic processor crashes */
+        private const val MIN_TEMPO_CHANGE_INTERVAL_MS = 300L
+        /** Minimum tempo change threshold to avoid unnecessary updates */
+        private const val MIN_TEMPO_CHANGE_THRESHOLD = 0.02f
+    }
     
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -91,7 +104,43 @@ class AudioEngineImpl @Inject constructor(
             }
         }
         
+        /**
+         * Handles player errors, including recovery from known SonicAudioProcessor issues.
+         *
+         * @param error The [PlaybackException] encountered.
+         */
         override fun onPlayerError(error: PlaybackException) {
+            Log.e(TAG, "Player error: ${error.errorCodeName} - ${error.message}", error)
+            
+            // Attempt recovery for known SonicAudioProcessor bug
+            val cause = error.cause
+            if (cause is ArrayIndexOutOfBoundsException || 
+                error.errorCode == PlaybackException.ERROR_CODE_UNSPECIFIED) {
+                // Known issue with tempo changes -> try to reset playback parameters
+                Log.w(TAG, "Attempting to recover from audio processor error...")
+                try {
+                    val position = player?.currentPosition ?: 0L
+                    val wasPlaying = player?.isPlaying ?: false
+                    
+                    // Reset tempo to normal
+                    currentTempo = 1.0f
+                    player?.playbackParameters = PlaybackParameters(1.0f)
+                    
+                    // Seek to current position
+                    player?.seekTo(position)
+                    
+                    // Resume playback
+                    if (wasPlaying) {
+                        player?.play()
+                    }
+                    
+                    Log.d(TAG, "Recovery attempted - reset tempo to 1.0x")
+                    return
+                } catch (e: Exception) {
+                    Log.e(TAG, "Recovery failed: ${e.message}", e)
+                }
+            }
+            
             _playbackState.value = PlaybackState.Error(
                 error.message ?: "Unknown playback error"
             )
@@ -113,11 +162,32 @@ class AudioEngineImpl @Inject constructor(
     
     override suspend fun loadTrack(uri: Uri): Result<Track> = withContext(Dispatchers.IO) {
         try {
+            Log.d(TAG, "loadTrack() called for: $uri")
             _playbackState.value = PlaybackState.Loading
             
             // Extract metadata
             val metadata = extractMetadata(uri)
+            Log.d(TAG, "Metadata: title='${metadata.title}', artist='${metadata.artist}', duration=${metadata.duration}ms")
             
+            // Analyze BPM
+            Log.d(TAG, "Starting BPM analysis...")
+            val bpmResult = bpmAnalyzer.analyze(uri)
+            val detectedBpm = when (bpmResult) {
+                is Result.Success -> {
+                    Log.d(TAG, "BPM analysis SUCCESS: ${bpmResult.data.dominantBpm} BPM (source: ${bpmResult.data.source})")
+                    bpmResult.data.dominantBpm
+                }
+                is Result.Error -> {
+                    Log.w(TAG, "BPM analysis FAILED: ${bpmResult.exception.message}")
+                    null
+                }
+                else -> {
+                    Log.w(TAG, "BPM analysis returned unexpected result")
+                    null
+                }
+            }
+            
+            Log.d(TAG, "Creating Track with BPM: $detectedBpm")
             val track = Track(
                 id = uri.toString(),
                 uri = uri,
@@ -125,7 +195,7 @@ class AudioEngineImpl @Inject constructor(
                 artist = metadata.artist,
                 albumArt = metadata.albumArt,
                 duration = metadata.duration,
-                bpm = metadata.bpm
+                bpm = detectedBpm
             )
             
             // Load into ExoPlayer
@@ -147,10 +217,41 @@ class AudioEngineImpl @Inject constructor(
         }
     }
     
+    /**
+     * Sets the playback tempo multiplier.
+     * 
+     * @param multiplier Tempo multiplier (0.5x to 2.0x).
+     * @see Constants.MIN_TEMPO_MULTIPLIER
+     * @see Constants.MAX_TEMPO_MULTIPLIER
+     */
     override fun setTempo(multiplier: Float) {
-        currentTempo = multiplier.coerceIn(0.5f, 2.0f)
-        // TODO: Handle pitch correction, smooth transitions and find current tempo
-        player?.playbackParameters = PlaybackParameters(currentTempo)
+        val newTempo = multiplier.coerceIn(Constants.MIN_TEMPO_MULTIPLIER, Constants.MAX_TEMPO_MULTIPLIER)
+        
+        // Rate limiting: avoid changing tempo too frequently
+        val now = System.currentTimeMillis()
+        if (now - lastTempoChangeTime < MIN_TEMPO_CHANGE_INTERVAL_MS) {
+            return // Too soon since last change
+        }
+        
+        // Avoid small updates to prevent ExoPlayer Sonic processor issues
+        val tempoDiff = kotlin.math.abs(newTempo - currentTempo)
+        if (tempoDiff < MIN_TEMPO_CHANGE_THRESHOLD) {
+            return // No significant change
+        }
+        
+        Log.d(TAG, "setTempo: ${currentTempo}x -> ${newTempo}x")
+        lastTempoChangeTime = now
+        currentTempo = newTempo
+        
+        // Apply tempo change
+        // ExoPlayer's SonicAudioProcessor can crash with ArrayIndexOutOfBoundsException
+        // when changing tempo rapidly -> catch and log errors without crashing
+        try {
+            player?.playbackParameters = PlaybackParameters(currentTempo)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error setting tempo: ${e.message}", e)
+            // Continue without crashing
+        }
         
         // Update state if currently playing
         if (player?.isPlaying == true) {
@@ -194,8 +295,8 @@ class AudioEngineImpl @Inject constructor(
     /**
      * Extracts audio metadata from a media file URI.
      *
-     * Uses [MediaMetadataRetriever] to read title, artist, duration, and album art.
-     * BPM detection is not yet implemented.
+     * Uses [MediaMetadataRetriever] to read title, artist, and duration
+     * BPM is handled separately by [BpmAnalyzer] in [loadTrack]
      *
      * @param uri The URI of the audio file to analyze.
      * @return [TrackMetadata] containing extracted information.
@@ -212,14 +313,10 @@ class AudioEngineImpl @Inject constructor(
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull() ?: 0L
             
-            // Try to get album art URI (if available in media store)
-            val albumArt: Uri? = null // This would require MediaStore queries for local files
+            // Album art would require MediaStore queries for local files TODO: implement
+            val albumArt: Uri? = null
             
-            // BPM extraction would require audio analysis library
-            // TODO: Implement BPM extraction
-            val bpm: Int? = null
-            
-            TrackMetadata(title, artist, albumArt, duration, bpm)
+            TrackMetadata(title, artist, albumArt, duration)
         } finally {
             retriever.release()
         }
@@ -244,13 +341,11 @@ class AudioEngineImpl @Inject constructor(
      * @property artist Artist name or "Unknown Artist".
      * @property albumArt URI to album artwork, if available.
      * @property duration Track duration in milliseconds.
-     * @property bpm Detected beats per minute, or null if not analyzed.
      */
     private data class TrackMetadata(
         val title: String,
         val artist: String,
         val albumArt: Uri?,
-        val duration: Long,
-        val bpm: Int?
+        val duration: Long
     )
 }
