@@ -72,6 +72,7 @@ import com.bpmrun.core.ui.theme.PrimaryOrange
 import com.bpmrun.core.ui.theme.SecondaryCyan
 import com.bpmrun.core.ui.theme.SecondaryTeal
 import com.bpmrun.core.ui.util.LocalWindowSize
+import com.bpmrun.core.ui.util.WindowSize
 
 /**
  * Main running screen composable displaying real-time running metrics.
@@ -171,6 +172,7 @@ fun RunningContent(
         // Portrait layout: vertical stacking
         RunningContentPortrait(
             state = state,
+            windowSize = windowSize,
             onStartClick = onStartClick,
             onStopClick = onStopClick,
             onPauseClick = onPauseClick,
@@ -194,6 +196,7 @@ fun RunningContent(
 @Composable
 private fun RunningContentPortrait(
     state: RunningScreenState,
+    windowSize: WindowSize,
     onStartClick: () -> Unit,
     onStopClick: () -> Unit,
     onPauseClick: () -> Unit,
@@ -205,12 +208,18 @@ private fun RunningContentPortrait(
     onToggleTempoMode: () -> Unit,
     onSetTargetBpm: (Int) -> Unit
 ) {
+    val isSmallScreen = windowSize.isSmallScreen  // Considers both narrow and short
+    val padding = if (isSmallScreen) PaddingValues(horizontal = 12.dp, vertical = 8.dp) 
+                  else PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+    val spacing = if (isSmallScreen) 8.dp else 12.dp
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(20.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(padding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
+        verticalArrangement = Arrangement.spacedBy(spacing)
     ) {
         // Error message display with modern styling
         state.errorMessage?.let { error ->
@@ -224,7 +233,7 @@ private fun RunningContentPortrait(
                         color = AccentPink.copy(alpha = 0.5f),
                         shape = RoundedCornerShape(12.dp)
                     )
-                    .padding(16.dp)
+                    .padding(12.dp)
             ) {
                 Text(
                     text = error,
@@ -242,7 +251,8 @@ private fun RunningContentPortrait(
             onSkipNext = onSkipNext,
             onSkipPrevious = onSkipPrevious,
             onToggleTempoMode = onToggleTempoMode,
-            onSetTargetBpm = onSetTargetBpm
+            onSetTargetBpm = onSetTargetBpm,
+            compact = isSmallScreen
         )
         
         // Large cadence display - pulses to effective playback BPM (trackBpm * tempo multiplier)
@@ -261,8 +271,12 @@ private fun RunningContentPortrait(
             state = state,
             onStartClick = onStartClick,
             onStopClick = onStopClick,
-            onPauseClick = onPauseClick
+            onPauseClick = onPauseClick,
+            compact = isSmallScreen
         )
+        
+        // Bottom spacing to ensure content isn't cut off by nav bar
+        Spacer(modifier = Modifier.height(if (isSmallScreen) 4.dp else 8.dp))
     }
 }
 
@@ -623,32 +637,40 @@ private fun StatsGrid(
     onTogglePaceDisplay: () -> Unit,
     compact: Boolean = false
 ) {
+    val windowSize = LocalWindowSize.current
+    val isSmall = windowSize.isSmallScreen
+    val spacing = when {
+        isSmall -> 4.dp
+        compact -> 6.dp
+        else -> 10.dp
+    }
+    
     Column(
-        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
+        verticalArrangement = Arrangement.spacedBy(spacing)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
+            horizontalArrangement = Arrangement.spacedBy(spacing)
         ) {
             StatCard(
                 label = "Time",
                 value = state.duration.toDurationString(),
                 modifier = Modifier.weight(1f),
-                compact = compact,
+                compact = compact || isSmall,
                 accentColor = SecondaryCyan
             )
             StatCard(
                 label = "Distance",
                 value = state.distance.toDistanceString(),
                 modifier = Modifier.weight(1f),
-                compact = compact,
+                compact = compact || isSmall,
                 accentColor = AccentPurple
             )
         }
         
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
+            horizontalArrangement = Arrangement.spacedBy(spacing)
         ) {
             // Toggleable pace display with modern styling
             PaceCard(
@@ -657,13 +679,13 @@ private fun StatsGrid(
                 currentPace = state.currentPace,
                 onClick = onTogglePaceDisplay,
                 modifier = Modifier.weight(1f),
-                compact = compact
+                compact = compact || isSmall
             )
             StatCard(
                 label = "Calories",
                 value = "${state.caloriesBurned.toInt()}",
                 modifier = Modifier.weight(1f),
-                compact = compact,
+                compact = compact || isSmall,
                 accentColor = AccentPink
             )
         }
@@ -693,9 +715,14 @@ private fun PaceCard(
     
     val windowSize = LocalWindowSize.current
     val useCompact = compact || windowSize.shouldUseCompactVerticalLayout
+    val isSmall = windowSize.isSmallScreen
     
-    val padding = if (useCompact) 12.dp else 20.dp
-    val shape = RoundedCornerShape(16.dp)
+    val padding = when {
+        isSmall -> 8.dp
+        useCompact -> 12.dp
+        else -> 16.dp
+    }
+    val shape = RoundedCornerShape(if (isSmall) 12.dp else 16.dp)
     
     Box(
         modifier = modifier
@@ -739,30 +766,34 @@ private fun PaceCard(
         ) {
             Text(
                 text = (if (showAveragePace) "AVG PACE" else "CURRENT PACE").uppercase(),
-                style = if (useCompact) {
-                    MaterialTheme.typography.labelSmall.copy(
+                style = when {
+                    isSmall -> MaterialTheme.typography.labelSmall.copy(
+                        letterSpacing = 1.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 9.sp
+                    )
+                    useCompact -> MaterialTheme.typography.labelSmall.copy(
                         letterSpacing = 1.5.sp,
                         fontWeight = FontWeight.Medium
                     )
-                } else {
-                    MaterialTheme.typography.labelMedium.copy(
+                    else -> MaterialTheme.typography.labelMedium.copy(
                         letterSpacing = 2.sp,
                         fontWeight = FontWeight.Medium
                     )
                 },
                 color = Color.White.copy(alpha = 0.6f)
             )
-            Spacer(modifier = Modifier.height(if (useCompact) 4.dp else 8.dp))
+            Spacer(modifier = Modifier.height(if (isSmall) 2.dp else if (useCompact) 4.dp else 8.dp))
             Text(
                 text = if (showAveragePace) {
                     if (averagePace > 0) averagePace.toPaceString() else "--:--"
                 } else {
                     if (currentPace > 0) currentPace.toPaceString() else "--:--"
                 },
-                style = if (useCompact) {
-                    MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                } else {
-                    MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
+                style = when {
+                    isSmall -> MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    useCompact -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    else -> MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
                 },
                 color = SecondaryTeal
             )

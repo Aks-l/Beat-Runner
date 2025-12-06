@@ -172,14 +172,15 @@ fun MusicSelectionContent(
 
             // Search bar (only for tracks tab)
             if (state.activeTab == MusicTab.TRACKS) {
+                val isCompact = windowSize.shouldUseCompactVerticalLayout || windowSize.isSmallScreen
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = onSearchQueryChange,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            horizontal = 16.dp,
-                            vertical = if (windowSize.shouldUseCompactVerticalLayout) 8.dp else 16.dp
+                            horizontal = if (isCompact) 12.dp else 16.dp,
+                            vertical = if (isCompact) 8.dp else 16.dp
                         ),
                     placeholder = { Text("Search music...") },
                     leadingIcon = { Icon(Icons.Default.Search, "Search") },
@@ -203,7 +204,7 @@ fun MusicSelectionContent(
                     TracksContent(
                         state = state,
                         columns = columns,
-                        compact = windowSize.shouldUseCompactVerticalLayout,
+                        compact = windowSize.shouldUseCompactVerticalLayout || windowSize.isSmallScreen,
                         onTrackClick = onTrackClick,
                         onRetry = onRetry
                     )

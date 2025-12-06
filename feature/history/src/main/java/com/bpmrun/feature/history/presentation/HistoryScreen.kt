@@ -147,7 +147,7 @@ fun HistoryContent(
                         item(span = { GridItemSpan(columns) }) {
                             StatisticsCard(
                                 statistics = stats,
-                                useCompactLayout = windowSize.shouldUseCompactVerticalLayout
+                                useCompactLayout = windowSize.shouldUseCompactVerticalLayout || windowSize.isSmallScreen
                             )
                         }
                         
@@ -171,7 +171,7 @@ fun HistoryContent(
                         RunHistoryItem(
                             run = run,
                             onDelete = { onDeleteRun(run.id) },
-                            compact = windowSize.shouldUseCompactVerticalLayout
+                            compact = windowSize.shouldUseCompactVerticalLayout || windowSize.isSmallScreen
                         )
                     }
                 }
