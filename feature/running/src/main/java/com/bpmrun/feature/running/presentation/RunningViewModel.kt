@@ -201,13 +201,13 @@ class RunningViewModel @Inject constructor(
     
     /**
      * Smoothly interpolate tempo changes to avoid jarring transitions.
-     * Updates at 200ms intervals with exponential smoothing.
+     * Updates at 350ms intervals with exponential smoothing.
      * Slower update rate helps avoid ExoPlayer's SonicAudioProcessor crashes.
      */
     private fun startTempoSmoother() {
         viewModelScope.launch {
             while (true) {
-                delay(200) // Update every 200ms
+                delay(350) // Update every 350ms
                 
                 // Determine if we should apply tempo adjustment
                 val shouldApplyTempo = (_state.value.tempoMode == TempoMode.AUTO && _state.value.isTempoMatchEnabled) ||
@@ -215,12 +215,12 @@ class RunningViewModel @Inject constructor(
                 
                 if (shouldApplyTempo) {
                     // Exponential smoothing: gradually approach target tempo
-                    val alpha = 0.2f // Smoothing factor (0 < alpha < 1)
+                    val alpha = 0.25f // Smoothing factor (0 < alpha < 1)
                     val diff = targetTempo - currentSmoothedTempo
                     
                     // Only update if there's a meaningful difference (avoid unnecessary updates)
-                    // If the difference is very small, we can skip updating
-                    if (kotlin.math.abs(diff) > 0.01f) {
+                    // Increased threshold to reduce frequency of tempo changes
+                    if (kotlin.math.abs(diff) > 0.025f) {
                         currentSmoothedTempo += diff * alpha
                         audioEngine.setTempo(currentSmoothedTempo)
                         _state.update { it.copy(currentTempo = currentSmoothedTempo) }

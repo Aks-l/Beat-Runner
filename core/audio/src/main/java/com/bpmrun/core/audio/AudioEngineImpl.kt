@@ -60,6 +60,15 @@ class AudioEngineImpl @Inject constructor(
     private var player: ExoPlayer? = null
     private var currentTempo = 1.0f
     private var currentTrack: Track? = null
+    private var lastTempoChangeTime = 0L
+    
+    companion object {
+        private const val TAG = "AudioEngine"
+        /** Minimum time between tempo changes to avoid Sonic processor crashes */
+        private const val MIN_TEMPO_CHANGE_INTERVAL_MS = 300L
+        /** Minimum tempo change threshold to avoid unnecessary updates */
+        private const val MIN_TEMPO_CHANGE_THRESHOLD = 0.02f
+    }
     
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -225,18 +234,25 @@ class AudioEngineImpl @Inject constructor(
     override fun setTempo(multiplier: Float) {
         val newTempo = multiplier.coerceIn(Constants.MIN_TEMPO_MULTIPLIER, Constants.MAX_TEMPO_MULTIPLIER)
         
-        // Avoid small updates to avoid known ExoPlayer issues
+        // Rate limiting: avoid changing tempo too frequently
+        val now = System.currentTimeMillis()
+        if (now - lastTempoChangeTime < MIN_TEMPO_CHANGE_INTERVAL_MS) {
+            return // Too soon since last change
+        }
+        
+        // Avoid small updates to prevent ExoPlayer Sonic processor issues
         val tempoDiff = kotlin.math.abs(newTempo - currentTempo)
-        if (tempoDiff < 0.005f) {
+        if (tempoDiff < MIN_TEMPO_CHANGE_THRESHOLD) {
             return // No significant change
         }
         
         Log.d(TAG, "setTempo: ${currentTempo}x -> ${newTempo}x")
+        lastTempoChangeTime = now
         currentTempo = newTempo
         
         // Apply tempo change
         // ExoPlayer's SonicAudioProcessor can crash with ArrayIndexOutOfBoundsException
-        // -> catch and log errors without crashing the app
+        // when changing tempo rapidly -> catch and log errors without crashing
         try {
             player?.playbackParameters = PlaybackParameters(currentTempo)
         } catch (e: Exception) {
@@ -431,7 +447,18 @@ class AudioEngineImpl @Inject constructor(
         player = null
     }
     
-    companion object {
-        private const val TAG = "AudioEngine"
-    }
+    /**
+     * Internal data class holding extracted track metadata.
+     *
+     * @property title Track title or filename if unavailable.
+     * @property artist Artist name or "Unknown Artist".
+     * @property albumArt URI to album artwork, if available.
+     * @property duration Track duration in milliseconds.
+     */
+    private data class TrackMetadata(
+        val title: String,
+        val artist: String,
+        val albumArt: Uri?,
+        val duration: Long
+    )
 }
