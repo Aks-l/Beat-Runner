@@ -95,6 +95,10 @@ fun BpmRunNavGraph(
                         // Navigate back to running screen
                         navController.popBackStack()
                     },
+                    onPlaylistSelected = {
+                        // Navigate back to running
+                        navController.popBackStack()
+                    },
                     onNavigateToCreatePlaylist = {
                         navController.navigate(Screen.CreatePlaylist.route)
                     },
