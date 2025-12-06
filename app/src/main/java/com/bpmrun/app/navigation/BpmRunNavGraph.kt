@@ -23,6 +23,8 @@ import androidx.navigation.NavType
 import com.bpmrun.feature.running.presentation.RunningScreen
 import com.bpmrun.feature.running.presentation.RunningViewModel
 import com.bpmrun.feature.music.presentation.MusicSelectionScreen
+import com.bpmrun.feature.music.presentation.playlist.CreatePlaylistScreen
+import com.bpmrun.feature.music.presentation.playlist.PlaylistDetailScreen
 import com.bpmrun.feature.history.presentation.HistoryScreen
 
 /**
@@ -92,7 +94,29 @@ fun BpmRunNavGraph(
                         runningViewModel.loadMusic(uri)
                         // Navigate back to running screen
                         navController.popBackStack()
+                    },
+                    onNavigateToCreatePlaylist = {
+                        navController.navigate(Screen.CreatePlaylist.route)
+                    },
+                    onNavigateToPlaylistDetail = { playlistId ->
+                        navController.navigate(Screen.PlaylistDetail.createRoute(playlistId))
                     }
+                )
+            }
+
+            composable(Screen.CreatePlaylist.route) {
+                CreatePlaylistScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onPlaylistCreated = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Screen.PlaylistDetail.route,
+                arguments = listOf(navArgument("playlistId") { type = NavType.LongType })
+            ) {
+                PlaylistDetailScreen(
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
             
@@ -134,6 +158,15 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
     object Summary : Screen("summary/{sessionId}", "Summary", Icons.Default.List) {
         /** Creates a route to the summary screen for a specific session. */
         fun createRoute(sessionId: String) = "summary/$sessionId"
+    }
+
+    /** Create new playlist screen. */
+    object CreatePlaylist : Screen("playlist/create", "Create Playlist", Icons.Default.List)
+
+    /** Playlist detail/playback screen. */
+    object PlaylistDetail : Screen("playlist/{playlistId}", "Playlist", Icons.Default.List) {
+        /** Creates a route to the playlist detail screen for a specific playlist. */
+        fun createRoute(playlistId: Long) = "playlist/$playlistId"
     }
 }
 
