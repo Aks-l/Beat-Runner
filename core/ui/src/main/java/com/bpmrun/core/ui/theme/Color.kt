@@ -3,38 +3,37 @@ package com.bpmrun.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Color palette for the BPM Run app theme.
- *
- * Defines primary, secondary, background, and error colors
- * for both light and dark themes.
+ * BPM Run color palette definitions.
  */
 
-/** Primary blue color used for main actions and accents. */
-val ElectricBlue = Color(0xFF2196F3)
+// Primary - Muted Coral/Orange
+val PrimaryOrange = Color(0xFFE05A3A)
+val PrimaryCoral = Color(0xFFCF4F3A)
 
-/** Lighter variant of primary blue for containers in light theme. */
-val ElectricBlueLight = Color(0xFF64B5F6)
+// Secondary - Subdued Teal
+val SecondaryCyan = Color(0xFF4DB6AC)
+val SecondaryTeal = Color(0xFF26A69A)
 
-/** Darker variant of primary blue for containers in dark theme. */
-val ElectricBlueDark = Color(0xFF1976D2)
+// Accent
+val AccentPurple = Color(0xFF7E57C2)
+val AccentPink = Color(0xFFEC407A)
 
-/** Secondary green color for success states and secondary actions. */
-val NeonGreen = Color(0xFF4CAF50)
+// Backgrounds - Very Dark
+val DarkBackground = Color(0xFF08080A)
+val DarkSurface = Color(0xFF101012)
+val DarkSurfaceElevated = Color(0xFF161618)
+val DarkSurfaceVariant = Color(0xFF1C1C1F)
+val DarkCard = Color(0xFF131315)
 
-/** Lighter variant of secondary green. */
-val NeonGreenLight = Color(0xFF81C784)
+// Light backgrounds
+val LightBackground = Color(0xFFF5F5F7)
+val LightSurface = Color(0xFFFFFFFF)
 
-/** Darker variant of secondary green. */
-val NeonGreenDark = Color(0xFF388E3C)
+// Glass effects
+val GlassWhite = Color(0x0AFFFFFF)
+val GlassBorder = Color(0x15FFFFFF)
 
-/** Main background color for dark theme. */
-val DarkBackground = Color(0xFF121212)
+// Status
+val SuccessGreen = Color(0xFF66BB6A)
+val ErrorRed = Color(0xFFEF5350)
 
-/** Surface color for cards and elevated elements in dark theme. */
-val DarkSurface = Color(0xFF1E1E1E)
-
-/** Surface variant for subtle differentiation in dark theme. */
-val DarkSurfaceVariant = Color(0xFF2C2C2C)
-
-/** Error color for error states and destructive actions. */
-val ErrorRed = Color(0xFFCF6679)
