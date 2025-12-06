@@ -60,7 +60,7 @@ import com.bpmrun.feature.music.domain.model.Playlist
  *
  * @param viewModel ViewModel providing state and event handlers.
  * @param onTrackSelected Callback invoked with the selected track's URI.
- * @param onPlaylistSelected Callback invoked with playlist ID when a playlist is selected.
+ * @param onPlaylistSelected Callback invoked when a playlist starts playing.
  * @param onNavigateToCreatePlaylist Callback to navigate to playlist creation.
  * @param onNavigateToPlaylistDetail Callback to navigate to playlist detail screen.
  */
@@ -68,7 +68,7 @@ import com.bpmrun.feature.music.domain.model.Playlist
 fun MusicSelectionScreen(
     viewModel: MusicSelectionViewModel = hiltViewModel(),
     onTrackSelected: (Uri) -> Unit = {},
-    onPlaylistSelected: (Long) -> Unit = {},
+    onPlaylistSelected: () -> Unit = {},
     onNavigateToCreatePlaylist: () -> Unit = {},
     onNavigateToPlaylistDetail: (Long) -> Unit = {}
 ) {
@@ -86,7 +86,9 @@ fun MusicSelectionScreen(
             onNavigateToPlaylistDetail(playlist.id)
         },
         onPlayPlaylist = { playlist ->
-            onPlaylistSelected(playlist.id)
+            viewModel.playPlaylist(playlist) {
+                onPlaylistSelected()
+            }
         },
         onDeletePlaylist = viewModel::deletePlaylist,
         onTabChange = viewModel::setActiveTab,
