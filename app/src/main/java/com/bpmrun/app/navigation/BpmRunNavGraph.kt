@@ -1,14 +1,20 @@
 package com.bpmrun.app.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -20,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
+import com.bpmrun.core.ui.components.AnimatedBackground
 import com.bpmrun.feature.running.presentation.RunningScreen
 import com.bpmrun.feature.running.presentation.RunningViewModel
 import com.bpmrun.feature.music.presentation.MusicSelectionScreen
@@ -27,59 +34,75 @@ import com.bpmrun.feature.music.presentation.playlist.CreatePlaylistScreen
 import com.bpmrun.feature.music.presentation.playlist.PlaylistDetailScreen
 import com.bpmrun.feature.history.presentation.HistoryScreen
 
-/**
- * Main navigation graph for the BPM Run app.
- *
- * Sets up bottom navigation with three tabs (Run, Music, History)
- * and handles navigation between screens. Shares the [RunningViewModel]
- * across destinations so music selection can update the running session.
- *
- * @param navController The navigation controller to use. Defaults to new instance.
- */
+private const val TRANSITION_DURATION = 300
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BpmRunNavGraph(
     navController: NavHostController = rememberNavController()
 ) {
-    // Shareing RunningViewModel across destinations, ensuring music selection can update it 
     val runningViewModel: RunningViewModel = hiltViewModel()
     
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentDestination = navBackStackEntry?.destination
-                
-                bottomNavItems.forEach { screen ->
-                    NavigationBarItem(
-                        icon = { Icon(screen.icon, contentDescription = screen.label) },
-                        label = { Text(screen.label) },
-                        selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
-                        onClick = {
-                            navController.navigate(screen.route) {
-                                // Pop up to the start destination of the graph to
-                                // avoid building up a large stack of destinations
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+    AnimatedBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                NavigationBar(
+                    containerColor = Color.Black.copy(alpha = 0.3f)
+                ) {
+                    val navBackStackEntry by navController.currentBackStackEntryAsState()
+                    val currentDestination = navBackStackEntry?.destination
+                    
+                    bottomNavItems.forEach { screen ->
+                        NavigationBarItem(
+                            icon = { Icon(screen.icon, contentDescription = screen.label) },
+                            label = { Text(screen.label) },
+                            selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                            onClick = {
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                // Avoid multiple copies of the same destination
-                                launchSingleTop = true
-                                // Restore state when reselecting a previously selected item
-                                restoreState = true
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
-        }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Running.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(Screen.Running.route) {
-                RunningScreen(
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = Screen.Running.route,
+                modifier = Modifier.padding(innerPadding),
+                enterTransition = {
+                    fadeIn(tween(TRANSITION_DURATION)) + scaleIn(
+                        initialScale = 0.95f,
+                        animationSpec = tween(TRANSITION_DURATION)
+                    )
+                },
+                exitTransition = {
+                    fadeOut(tween(TRANSITION_DURATION)) + scaleOut(
+                        targetScale = 1.05f,
+                        animationSpec = tween(TRANSITION_DURATION)
+                    )
+                },
+                popEnterTransition = {
+                    fadeIn(tween(TRANSITION_DURATION)) + scaleIn(
+                        initialScale = 1.05f,
+                        animationSpec = tween(TRANSITION_DURATION)
+                    )
+                },
+                popExitTransition = {
+                    fadeOut(tween(TRANSITION_DURATION)) + scaleOut(
+                        targetScale = 0.95f,
+                        animationSpec = tween(TRANSITION_DURATION)
+                    )
+                }
+            ) {
+                composable(Screen.Running.route) {
+                    RunningScreen(
                     viewModel = runningViewModel,
                     onNavigateToSummary = { sessionId -> 
                         navController.navigate(Screen.Summary.createRoute(sessionId)) 
@@ -136,6 +159,7 @@ fun BpmRunNavGraph(
             }
         }
     }
+    }
 }
 
 /**
@@ -148,28 +172,14 @@ fun BpmRunNavGraph(
  * @property icon Icon to display in bottom navigation.
  */
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
-
-    /** Main running session screen. */
     object Running : Screen("running", "Run", Icons.Default.PlayArrow)
-
-    /** Music library and selection screen. */
     object Music : Screen("music", "Music", Icons.Default.Search)
-
-    /** Run history and statistics screen. */
-    object History : Screen("history", "History", Icons.Default.List)
-
-    /** Post-run summary screen (with session ID argument). */
-    object Summary : Screen("summary/{sessionId}", "Summary", Icons.Default.List) {
-        /** Creates a route to the summary screen for a specific session. */
+    object History : Screen("history", "History", Icons.AutoMirrored.Filled.List)
+    object Summary : Screen("summary/{sessionId}", "Summary", Icons.AutoMirrored.Filled.List) {
         fun createRoute(sessionId: String) = "summary/$sessionId"
     }
-
-    /** Create new playlist screen. */
-    object CreatePlaylist : Screen("playlist/create", "Create Playlist", Icons.Default.List)
-
-    /** Playlist detail/playback screen. */
-    object PlaylistDetail : Screen("playlist/{playlistId}", "Playlist", Icons.Default.List) {
-        /** Creates a route to the playlist detail screen for a specific playlist. */
+    object CreatePlaylist : Screen("playlist/create", "Create Playlist", Icons.AutoMirrored.Filled.List)
+    object PlaylistDetail : Screen("playlist/{playlistId}", "Playlist", Icons.AutoMirrored.Filled.List) {
         fun createRoute(playlistId: Long) = "playlist/$playlistId"
     }
 }

@@ -1,5 +1,7 @@
 package com.bpmrun.feature.history.presentation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -7,10 +9,15 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +27,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bpmrun.feature.history.domain.model.HistoricalRun
 import com.bpmrun.feature.history.domain.model.RunStatistics
+import com.bpmrun.core.ui.theme.AccentPurple
+import com.bpmrun.core.ui.theme.PrimaryCoral
+import com.bpmrun.core.ui.theme.PrimaryOrange
+import com.bpmrun.core.ui.theme.SecondaryCyan
+import com.bpmrun.core.ui.theme.SecondaryTeal
 import com.bpmrun.core.ui.util.LocalWindowSize
 import com.bpmrun.core.ui.util.WindowWidthSizeClass
 import java.time.format.DateTimeFormatter
@@ -70,9 +82,13 @@ fun HistoryContent(
     }
     
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Run History") }
+                title = { Text("Run History") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent
+                )
             )
         }
     ) { paddingValues ->
@@ -178,11 +194,36 @@ fun StatisticsCard(
     statistics: RunStatistics,
     useCompactLayout: Boolean = false
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+    val shape = RoundedCornerShape(20.dp)
+    
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 12.dp,
+                shape = shape,
+                ambientColor = AccentPurple.copy(alpha = 0.2f),
+                spotColor = AccentPurple.copy(alpha = 0.2f)
+            )
+            .clip(shape)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        AccentPurple.copy(alpha = 0.15f),
+                        Color(0xFF1A1A2E)
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        AccentPurple.copy(alpha = 0.5f),
+                        AccentPurple.copy(alpha = 0.1f)
+                    )
+                ),
+                shape = shape
+            )
     ) {
         Column(
             modifier = Modifier.padding(if (useCompactLayout) 12.dp else 16.dp)
@@ -191,7 +232,7 @@ fun StatisticsCard(
                 text = "All Time Statistics",
                 style = if (useCompactLayout) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = Color.White
             )
             Spacer(modifier = Modifier.height(if (useCompactLayout) 8.dp else 16.dp))
             
@@ -244,12 +285,13 @@ fun StatItem(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = Color.White
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+            color = Color.White.copy(alpha = 0.6f)
         )
     }
 }
@@ -270,8 +312,36 @@ fun RunHistoryItem(
     onDelete: () -> Unit,
     compact: Boolean = false
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth()
+    val shape = RoundedCornerShape(16.dp)
+    
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 8.dp,
+                shape = shape,
+                ambientColor = PrimaryOrange.copy(alpha = 0.1f),
+                spotColor = PrimaryOrange.copy(alpha = 0.1f)
+            )
+            .clip(shape)
+            .background(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color(0xFF1E1E2E),
+                        Color(0xFF252535)
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.1f),
+                        Color.White.copy(alpha = 0.03f)
+                    )
+                ),
+                shape = shape
+            )
     ) {
         Row(
             modifier = Modifier
@@ -284,7 +354,8 @@ fun RunHistoryItem(
                     text = run.startTime.atZone(java.time.ZoneId.systemDefault())
                         .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)),
                     style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryOrange
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 
@@ -322,7 +393,7 @@ fun RunHistoryItem(
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Delete run",
-                    tint = MaterialTheme.colorScheme.error
+                    tint = PrimaryCoral
                 )
             }
         }
@@ -341,12 +412,13 @@ fun RunMetric(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            color = Color.White
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            color = SecondaryTeal.copy(alpha = 0.8f)
         )
     }
 }
