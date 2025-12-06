@@ -324,19 +324,29 @@ class AudioEngineImpl @Inject constructor(
     }
     
     override fun skipToNext() {
-        val nextIndex = queueManager.getNextIndex() ?: return
-        playTrackAtIndex(nextIndex)
+        val nextIndex = queueManager.getNextIndex()
+        if (nextIndex != null) {
+            playTrackAtIndex(nextIndex)
+        } else {
+            // At end of queue without repeat -> pause at end
+            seekTo(0)
+        }
     }
     
     override fun skipToPrevious() {
-        // If more than 3 seconds into track, restart current instead
+        // If more than 3 seconds into current track, restart it
         if ((player?.currentPosition ?: 0L) > 3000L) {
             seekTo(0)
             return
         }
         
-        val prevIndex = queueManager.getPreviousIndex() ?: return
-        playTrackAtIndex(prevIndex)
+        val prevIndex = queueManager.getPreviousIndex()
+        if (prevIndex != null) {
+            playTrackAtIndex(prevIndex)
+        } else {
+            // Only one track or start -> restart track
+            seekTo(0)
+        }
     }
     
     override fun skipToQueuePosition(index: Int) {
@@ -393,7 +403,7 @@ class AudioEngineImpl @Inject constructor(
     private fun playTrackAtIndex(index: Int) {
         val track = queueManager.getTrackAt(index) ?: return
         
-        Log.d(TAG, "Playing track at index $index: ${track.title}")
+        Log.d(TAG, "Playing track at index $index: ${track.title} (BPM: ${track.bpm ?: "unknown"})")
         
         val mediaItem = MediaItem.fromUri(track.uri)
         player?.apply {
@@ -404,6 +414,9 @@ class AudioEngineImpl @Inject constructor(
         
         currentTrack = track
         queueManager.setCurrentIndex(index)
+        
+        // Update playback state
+        _playbackState.value = PlaybackState.Paused(track, 0L)
     }
     
     /**
