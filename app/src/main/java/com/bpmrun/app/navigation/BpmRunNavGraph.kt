@@ -1,6 +1,5 @@
 package com.bpmrun.app.navigation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +25,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
+import com.bpmrun.core.ui.components.AnimatedBackground
 import com.bpmrun.feature.running.presentation.RunningScreen
 import com.bpmrun.feature.running.presentation.RunningViewModel
 import com.bpmrun.feature.music.presentation.MusicSelectionScreen
@@ -42,62 +42,63 @@ fun BpmRunNavGraph(
 ) {
     val runningViewModel: RunningViewModel = hiltViewModel()
     
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentDestination = navBackStackEntry?.destination
-                
-                bottomNavItems.forEach { screen ->
-                    NavigationBarItem(
-                        icon = { Icon(screen.icon, contentDescription = screen.label) },
-                        label = { Text(screen.label) },
-                        selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
-                        onClick = {
-                            navController.navigate(screen.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+    AnimatedBackground {
+        Scaffold(
+            bottomBar = {
+                NavigationBar {
+                    val navBackStackEntry by navController.currentBackStackEntryAsState()
+                    val currentDestination = navBackStackEntry?.destination
+                    
+                    bottomNavItems.forEach { screen ->
+                        NavigationBarItem(
+                            icon = { Icon(screen.icon, contentDescription = screen.label) },
+                            label = { Text(screen.label) },
+                            selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                            onClick = {
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
-        }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Running.route,
-            modifier = Modifier.padding(innerPadding),
-            enterTransition = {
-                fadeIn(tween(TRANSITION_DURATION)) + scaleIn(
-                    initialScale = 0.95f,
-                    animationSpec = tween(TRANSITION_DURATION)
-                )
-            },
-            exitTransition = {
-                fadeOut(tween(TRANSITION_DURATION)) + scaleOut(
-                    targetScale = 1.05f,
-                    animationSpec = tween(TRANSITION_DURATION)
-                )
-            },
-            popEnterTransition = {
-                fadeIn(tween(TRANSITION_DURATION)) + scaleIn(
-                    initialScale = 1.05f,
-                    animationSpec = tween(TRANSITION_DURATION)
-                )
-            },
-            popExitTransition = {
-                fadeOut(tween(TRANSITION_DURATION)) + scaleOut(
-                    targetScale = 0.95f,
-                    animationSpec = tween(TRANSITION_DURATION)
-                )
-            }
-        ) {
-            composable(Screen.Running.route) {
-                RunningScreen(
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = Screen.Running.route,
+                modifier = Modifier.padding(innerPadding),
+                enterTransition = {
+                    fadeIn(tween(TRANSITION_DURATION)) + scaleIn(
+                        initialScale = 0.95f,
+                        animationSpec = tween(TRANSITION_DURATION)
+                    )
+                },
+                exitTransition = {
+                    fadeOut(tween(TRANSITION_DURATION)) + scaleOut(
+                        targetScale = 1.05f,
+                        animationSpec = tween(TRANSITION_DURATION)
+                    )
+                },
+                popEnterTransition = {
+                    fadeIn(tween(TRANSITION_DURATION)) + scaleIn(
+                        initialScale = 1.05f,
+                        animationSpec = tween(TRANSITION_DURATION)
+                    )
+                },
+                popExitTransition = {
+                    fadeOut(tween(TRANSITION_DURATION)) + scaleOut(
+                        targetScale = 0.95f,
+                        animationSpec = tween(TRANSITION_DURATION)
+                    )
+                }
+            ) {
+                composable(Screen.Running.route) {
+                    RunningScreen(
                     viewModel = runningViewModel,
                     onNavigateToSummary = { sessionId -> 
                         navController.navigate(Screen.Summary.createRoute(sessionId)) 
@@ -153,6 +154,7 @@ fun BpmRunNavGraph(
                 HistoryScreen()
             }
         }
+    }
     }
 }
 
