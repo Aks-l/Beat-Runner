@@ -3,6 +3,8 @@ package com.bpmrun.core.audio
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -122,8 +124,8 @@ class AudioEngineImpl @Inject constructor(
                     
                     // Reset tempo to normal
                     currentTempo = 1.0f
-                    player?.playbackParameters = PlaybackParameters(1.0f)
-                    
+                    player?.playbackParameters = PlaybackParameters(1.0f, 1.0f)
+
                     // Seek to current position
                     player?.seekTo(position)
                     
@@ -150,7 +152,13 @@ class AudioEngineImpl @Inject constructor(
     }
     
     private fun initializePlayer() {
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
+
         player = ExoPlayer.Builder(context)
+            .setAudioAttributes(audioAttributes, true)
             .build()
             .apply {
                 addListener(playerListener)
@@ -224,21 +232,21 @@ class AudioEngineImpl @Inject constructor(
      */
     override fun setTempo(multiplier: Float) {
         val newTempo = multiplier.coerceIn(Constants.MIN_TEMPO_MULTIPLIER, Constants.MAX_TEMPO_MULTIPLIER)
-        
-        // Avoid small updates to avoid known ExoPlayer issues
+
+        // Avoid small updates to reduce audio artifacts
         val tempoDiff = kotlin.math.abs(newTempo - currentTempo)
-        if (tempoDiff < 0.005f) {
+        if (tempoDiff < 0.01f) {
             return // No significant change
         }
-        
+
         Log.d(TAG, "setTempo: ${currentTempo}x -> ${newTempo}x")
         currentTempo = newTempo
-        
+
         // Apply tempo change
         // ExoPlayer's SonicAudioProcessor can crash with ArrayIndexOutOfBoundsException
         // -> catch and log errors without crashing the app
         try {
-            player?.playbackParameters = PlaybackParameters(currentTempo)
+            player?.playbackParameters = PlaybackParameters(currentTempo, 1.0f)
         } catch (e: Exception) {
             Log.e(TAG, "Error setting tempo: ${e.message}", e)
             // Continue without crashing

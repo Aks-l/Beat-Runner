@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.util.Log
 import com.bpmrun.core.common.constants.Constants
 import com.bpmrun.core.common.exception.SensorNotAvailableException
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -35,13 +36,25 @@ import kotlin.math.min
 class CadenceDetectorImpl @Inject constructor(
     @ApplicationContext private val context: Context
 ) : CadenceDetector {
-    
+
+    companion object {
+        private const val TAG = "CadenceDetector"
+    }
+
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val stepDetectorSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
     private val stepCounterSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
     private val accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private val gyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-    
+
+    init {
+        Log.d(TAG, "Available sensors:")
+        Log.d(TAG, "  - Step Detector: ${stepDetectorSensor != null}")
+        Log.d(TAG, "  - Step Counter: ${stepCounterSensor != null}")
+        Log.d(TAG, "  - Accelerometer: ${accelSensor != null}")
+        Log.d(TAG, "  - Gyroscope: ${gyroSensor != null}")
+    }
+
     private val _cadenceFlow = MutableStateFlow(CadenceData(0, 0, 0f))
     
     /** Sliding window of recent step timestamps for cadence calculation. */
