@@ -66,10 +66,11 @@ data class WindowSize(
 
     /**
      * Returns true if the layout should use a compact vertical arrangement.
-     * This is useful for landscape mode where vertical space is limited.
+     * This is useful for landscape mode where vertical space is limited,
+     * or for shorter phones in portrait mode.
      */
     val shouldUseCompactVerticalLayout: Boolean
-        get() = heightSizeClass == WindowHeightSizeClass.Compact
+        get() = heightSizeClass == WindowHeightSizeClass.Compact || heightDp < 700.dp
 
     /**
      * Returns true if side-by-side layout should be used.
@@ -77,6 +78,27 @@ data class WindowSize(
      */
     val shouldUseSideBySideLayout: Boolean
         get() = widthSizeClass != WindowWidthSizeClass.Compact && isLandscape
+    
+    /**
+     * Returns true if the screen is narrow (slim phones).
+     * Used to reduce horizontal padding and element sizes.
+     */
+    val isNarrowScreen: Boolean
+        get() = widthDp < 380.dp
+    
+    /**
+     * Returns true if the screen has limited vertical space.
+     * Used to reduce vertical spacing and element heights.
+     */
+    val isShortScreen: Boolean
+        get() = heightDp < 700.dp
+    
+    /**
+     * Returns true if the screen is small in either dimension.
+     * Combines narrow and short screen checks for general "small device" detection.
+     */
+    val isSmallScreen: Boolean
+        get() = isNarrowScreen || isShortScreen
 }
 
 /**

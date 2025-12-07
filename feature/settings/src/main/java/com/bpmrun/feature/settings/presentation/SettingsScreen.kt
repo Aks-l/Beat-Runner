@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bpmrun.core.ui.theme.*
+import com.bpmrun.core.ui.util.LocalWindowSize
 import com.bpmrun.feature.settings.domain.model.ThemeMode
 import com.bpmrun.feature.settings.domain.model.UserSettings
 
@@ -64,13 +65,18 @@ fun SettingsScreen(
             )
         }
     ) { paddingValues ->
+        val windowSize = LocalWindowSize.current
+        val isSmall = windowSize.isSmallScreen
+        val contentPadding = if (isSmall) 12.dp else 16.dp
+        val sectionSpacing = if (isSmall) 12.dp else 16.dp
+        
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(sectionSpacing)
         ) {
             // Appearance Section
             SettingsSection(title = "Appearance") {

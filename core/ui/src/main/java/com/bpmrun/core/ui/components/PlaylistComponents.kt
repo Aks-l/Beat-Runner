@@ -154,7 +154,7 @@ fun PlaylistCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.QueueMusic,
+                    imageVector = Icons.Filled.QueueMusic,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(26.dp)
@@ -428,7 +428,7 @@ fun EmptyPlaylistState(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.QueueMusic,
+                imageVector = Icons.Filled.QueueMusic,
                 contentDescription = null,
                 modifier = Modifier.size(40.dp),
                 tint = AccentPurple.copy(alpha = 0.6f)
