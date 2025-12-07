@@ -574,14 +574,16 @@ class RunningViewModel @Inject constructor(
         }
     }
     
-    /**     
-     * Stops the active running session
+    /**
+     * Stops the active running session and all playback
      */
     fun stopRun() {
         viewModelScope.launch {
             val sessionId = currentSessionId ?: return@launch
             _state.update { it.copy(isLoading = true) }
-            
+
+            audioEngine.stop()
+
             // Reset location tracking (completely stop, not just pause)
             (locationTracker as? com.bpmrun.core.sensors.location.LocationTrackerImpl)?.reset()
             

@@ -183,6 +183,8 @@ class RunningService : Service() {
     
     private fun stopRun() {
         Log.d(TAG, "Stopping run service")
+        audioEngine.stop()
+        cadenceDetector.stopDetection()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
