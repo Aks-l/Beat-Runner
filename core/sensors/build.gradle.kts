@@ -22,6 +22,10 @@ android {
     kotlinOptions {
         jvmTarget = properties["javaVersion"].toString()
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -44,5 +48,8 @@ dependencies {
     
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
+    testImplementation(libs.mockk.android)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext)
 }
