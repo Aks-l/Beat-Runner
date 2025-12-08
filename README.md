@@ -8,13 +8,14 @@ BeatRunner uses your device's sensors to detect your running cadence (steps per 
 
 ### Key Features
 
-- 🎯 **Real-time Cadence Detection** - Accurate step counting using device sensors
-- 🎵 **Automatic Tempo Sync** - Music speed adjusts to match your running pace
-- 📊 **Run Tracking** - Monitor distance, duration, pace, and calories
+- 🎯 **Real-time Cadence Detection** - Accurate step counting using device sensors with fallback chain
+- 🎵 **Automatic Tempo Sync** - Music speed adjusts smoothly to match your running pace
+- 📊 **Run Tracking** - Monitor distance, duration, pace, and calories with GPS
+- 🎧 **Playlist Support** - Create playlists with shuffle and repeat modes
 - 📱 **Modern UI** - Built with Jetpack Compose and Material Design 3
 - 💾 **Run History** - Save and review past runs with detailed statistics
-- 🎧 **Local Music Support** - Play music from your device library
-- ⚡ **Battery Optimized** - Efficient sensor and GPS usage
+- ⚙️ **Customizable** - Theme selection and configurable settings
+- ⚡ **Battery Optimized** - Efficient sensor and GPS usage with foreground service
 
 ## Tech Stack
 
@@ -33,19 +34,20 @@ BeatRunner uses your device's sensors to detect your running cadence (steps per 
 ## Project Structure
 
 ```
-BPM_RUN/
+BeatRunner/
 ├── app/                      # Main application module
 ├── feature/
-│   ├── running/             # Running feature
-│   ├── music/               # Music player feature
-│   └── history/             # Run history feature
+│   ├── running/             # Running session feature
+│   ├── music/               # Music player & playlists
+│   ├── history/             # Run history feature
+│   └── settings/            # App settings
 ├── core/
 │   ├── common/              # Shared utilities
 │   ├── database/            # Room database
-│   ├── sensors/             # Sensor management
-│   ├── audio/               # Audio processing
+│   ├── sensors/             # Cadence & location
+│   ├── audio/               # Audio engine & BPM
 │   └── ui/                  # Shared UI components
-└── buildSrc/                # Build configuration
+└── docs/                    # Documentation
 ```
 
 ## Getting Started
@@ -64,8 +66,8 @@ BPM_RUN/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/bpm-run.git
-   cd bpm-run
+   git clone https://github.com/yourusername/beatrunner.git
+   cd beatrunner
    ```
 
 2. **Open in Android Studio**
@@ -244,17 +246,20 @@ Tracks running session data:
 
 ## Roadmap
 
-### Version 1.0 (MVP) - In Progress (~55%)
+### Version 1.0 (MVP) - In Progress (~75%)
 - [x] Cadence detection (step sensors + accelerometer)
 - [x] Music tempo synchronization with smooth transitions
 - [x] Audio engine with BPM detection
 - [x] Foreground service for background operation
-- [x] Basic run tracking
-- [x] Run history (structure)
-- [x] Location tracking (implemented)
-- [ ] Runtime permissions
-- [ ] MediaStore music scanning
+- [x] Basic run tracking with GPS
+- [x] Location tracking (distance, pace, calories)
+- [x] Playlist creation and playback
+- [x] Shuffle and repeat modes
+- [x] Settings screen with theme selection
+- [x] Runtime permission handling
+- [x] Responsive layouts (portrait/landscape)
 - [ ] Run summary screen
+- [ ] Run history with real data
 - [ ] Beta testing
 - [ ] Play Store release
 

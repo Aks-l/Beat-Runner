@@ -1,8 +1,8 @@
-# BPM Run - Project Plan & Design Document
+# BeatRunner - Project Plan & Design Document
 
 ## 1. Executive Summary
 
-**App Name:** BPM Run  
+**App Name:** BeatRunner  
 **Platform:** Android (API 26+)  
 **Tech Stack:** Kotlin, Jetpack Compose, Coroutines, Flow  
 **Architecture:** Clean Architecture + MVVM + Multi-Module  
@@ -647,7 +647,7 @@ fun running_screen_displays_cadence() {
 
 ## Conclusion
 
-BPM Run is a technically challenging but achievable project that combines sensor processing, audio manipulation, and modern Android development practices. By following Clean Architecture principles and maintaining a modular, testable codebase, the app will be maintainable and scalable for future enhancements.
+BeatRunner is a technically challenging but achievable project that combines sensor processing, audio manipulation, and modern Android development practices. By following Clean Architecture principles and maintaining a modular, testable codebase, the app will be maintainable and scalable for future enhancements.
 
 The phased approach allows for iterative development, early testing, and user feedback incorporation. Focus on delivering a solid MVP with accurate cadence detection and smooth audio synchronization before adding advanced features.
 

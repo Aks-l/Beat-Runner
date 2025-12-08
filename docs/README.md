@@ -2,7 +2,26 @@
 
 This folder contains design and implementation documentation for the BeatRunner Android application.
 
+**Project Status**: ~75% Complete | Core features working  
 **Tech Stack**: Kotlin 2.0.21 | Compose BOM 2024.11.00 | Hilt 2.53.1 | Room 2.6.1 | Media3 1.5.0 | Gradle 8.9 | AGP 8.7.3 | API 35 | Java 17
+
+---
+
+## Current State (December 2025)
+
+### ✅ Working Features
+- Cadence detection with sensor fallback
+- Music playback with tempo synchronization
+- BPM detection (metadata + audio analysis)
+- Playlist creation and management
+- GPS tracking (distance, pace, calories)
+- Settings with theme selection
+- Foreground service for background operation
+- Runtime permission handling
+
+### 🚧 In Progress
+- Run summary screen
+- History screen with real data
 
 ---
 

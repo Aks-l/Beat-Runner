@@ -1,8 +1,8 @@
-# BPM Run - Architecture Documentation
+# BeatRunner - Architecture Documentation
 
 ## Overview
 
-This document provides detailed architectural decisions and patterns used in the BPM Run application.
+This document provides detailed architectural decisions and patterns used in the BeatRunner application.
 
 ---
 
@@ -609,7 +609,7 @@ class RunningService : Service() {
     
     private fun createNotification(): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("BPM Run")
+            .setContentTitle("BeatRunner")
             .setContentText("Running session in progress")
             .setSmallIcon(R.drawable.ic_running)
             .setPriority(NotificationCompat.PRIORITY_LOW)

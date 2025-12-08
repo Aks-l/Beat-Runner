@@ -1,4 +1,4 @@
-# BPM Run - Project Summary
+# BeatRunner - Project Summary
 
 ## What We're Building
 

@@ -1,6 +1,6 @@
-# BPM Run - Project File Structure
+# BeatRunner - Project File Structure
 
-This document shows the complete file structure for the BPM Run project.
+This document shows the complete file structure for the BeatRunner project.
 
 ---
 
@@ -291,7 +291,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BPM Run"
+rootProject.name = "BeatRunner"
 
 include(":app")
 include(":core:common")

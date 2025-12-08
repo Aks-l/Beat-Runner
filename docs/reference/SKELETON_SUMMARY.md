@@ -1,11 +1,11 @@
-# BPM Run - Project Skeleton Summary
+# BeatRunner - Project Skeleton Summary
 
 **Created**: Initial skeleton phase  
 **Last Updated**: November 5, 2025 (versions updated)  
 **Status**: Complete and running in Android Studio
 
 ## Overview
-Complete skeleton for the BPM Run Android app with Clean Architecture, MVVM pattern, and multi-module structure.
+Complete skeleton for the BeatRunner Android app with Clean Architecture, MVVM pattern, and multi-module structure.
 
 **Note**: This document reflects the initial skeleton creation. For current implementation status, see **CHECKLIST.md**.
 
@@ -342,4 +342,4 @@ You can test the current skeleton by:
 
 ## Success!
 
-The BPM Run skeleton is ready for development! All the architectural foundation is in place, and you can now focus on implementing the business logic and UI details.
+The BeatRunner skeleton is ready for development! All the architectural foundation is in place, and you can now focus on implementing the business logic and UI details.
