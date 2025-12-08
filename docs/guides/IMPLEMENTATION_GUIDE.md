@@ -1,6 +1,6 @@
-# BPM Run - Implementation Examples & Best Practices
+# BeatRunner - Implementation Examples & Best Practices
 
-This document provides concrete implementation examples and best practices for developing the BPM Run app.
+This document provides concrete implementation examples and best practices for developing the BeatRunner app.
 
 ---
 

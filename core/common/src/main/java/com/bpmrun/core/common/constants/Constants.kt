@@ -1,7 +1,7 @@
 package com.bpmrun.core.common.constants
 
 /**
- * Application-wide constants for BPM Run.
+ * Application-wide constants for BeatRunner.
  *
  * Contains configuration values for cadence detection, tempo synchronization,
  * sensor settings, database configuration, and notifications.

@@ -30,7 +30,7 @@ import com.bpmrun.core.ui.theme.PrimaryCoral
 import com.bpmrun.core.ui.theme.PrimaryOrange
 
 /**
- * Base themed button styles for the BPM Run app.
+ * Base themed button styles for the BeatRunner app.
  * 
  * These are primitive building blocks for buttons. They handle:
  * - Press animations

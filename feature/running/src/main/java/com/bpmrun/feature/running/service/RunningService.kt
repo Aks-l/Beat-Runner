@@ -161,7 +161,7 @@ class RunningService : Service() {
         )
         
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("BPM Run - Active")
+            .setContentTitle("BeatRunner - Active")
             .setContentText("Cadence: $currentCadence SPM")
             .setSmallIcon(android.R.drawable.ic_media_play) // TODO: Replace with app icon
             .setContentIntent(pendingIntent)

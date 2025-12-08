@@ -28,7 +28,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 /**
- * Main activity and entry point for the BPM Run app.
+ * Main activity and entry point for the BeatRunner app.
  *
  * Handles permission requests on startup and hosts the Compose UI.
  * Annotated with [@AndroidEntryPoint] for Hilt injection.

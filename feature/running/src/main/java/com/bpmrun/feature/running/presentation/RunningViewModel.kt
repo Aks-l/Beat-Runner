@@ -119,10 +119,23 @@ class RunningViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
     
+    /** Job for location observation, can be cancelled and restarted */
+    private var locationJob: kotlinx.coroutines.Job? = null
+    
+    /**
+     * Called when location permissions are granted to clear error and restart location tracking.
+     */
+    fun onLocationPermissionGranted() {
+        Log.d("RunningViewModel", "onLocationPermissionGranted() - Clearing error and restarting location tracking")
+        _state.update { it.copy(errorMessage = null) }
+        locationJob?.cancel()
+        observeLocation()
+    }
+    
     private fun observeLocation() {
         Log.d("RunningViewModel", "observeLocation() - Setting up location flow collection")
         
-        locationTracker.getLocationFlow()
+        locationJob = locationTracker.getLocationFlow()
             .catch { exception ->
                 Log.e("RunningViewModel", "Location flow error: ${exception.message}", exception)
                 

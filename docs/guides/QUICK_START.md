@@ -1,6 +1,6 @@
-# BPM Run - Quick Start Guide
+# BeatRunner - Quick Start Guide
 
-This guide will help you set up and start developing the BPM Run app quickly.
+This guide will help you set up and start developing the BeatRunner app quickly.
 
 ## Table of Contents
 
@@ -125,7 +125,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BPM Run"
+rootProject.name = "BeatRunner"
 
 include(":app")
 include(":core:common")
@@ -552,6 +552,6 @@ Once you have the basic setup working:
 - **Documentation:** Check the `/docs` folder
 - **Issues:** Create an issue on GitHub
 - **Discussions:** Use GitHub Discussions
-- **Stack Overflow:** Tag questions with `bpm-run` and `android`
+- **Stack Overflow:** Tag questions with `beatrunner` and `android`
 
 ---

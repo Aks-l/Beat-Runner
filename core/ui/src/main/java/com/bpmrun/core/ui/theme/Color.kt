@@ -3,7 +3,7 @@ package com.bpmrun.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * BPM Run color palette definitions.
+ * BeatRunner color palette definitions.
  */
 
 // Primary - Muted Coral/Orange

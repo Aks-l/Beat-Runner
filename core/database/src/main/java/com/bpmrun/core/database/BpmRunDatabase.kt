@@ -17,7 +17,7 @@ import com.bpmrun.core.database.entity.RunSessionEntity
 import com.bpmrun.core.database.entity.TrackEntity
 
 /**
- * Room database for the BPM Run application.
+ * Room database for the BeatRunner application.
  *
  * Contains all tables for persisting run sessions, cadence history, music tracks,
  * playlists, and BPM segment data.

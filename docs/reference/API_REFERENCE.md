@@ -1,4 +1,4 @@
-# BPM Run - API Reference
+# BeatRunner - API Reference
 
 This document provides detailed API specifications for core modules and interfaces.
 
@@ -786,4 +786,4 @@ fun MusicCard(
 
 ---
 
-This API reference provides the core interfaces and implementations needed to build the BPM Run app. All interfaces follow SOLID principles and are designed for testability and maintainability.
+This API reference provides the core interfaces and implementations needed to build the BeatRunner app. All interfaces follow SOLID principles and are designed for testability and maintainability.

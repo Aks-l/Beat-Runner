@@ -7,7 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Typography configuration for the BPM Run app.
+ * Typography configuration for the BeatRunner app.
  *
  * Modern, sporty typography with strong hierarchy.
  *

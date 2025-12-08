@@ -1,7 +1,7 @@
 package com.bpmrun.feature.settings.domain.model
 
 /**
- * User preferences for the BPM Run app.
+ * User preferences for the BeatRunner app.
  *
  * @property themeMode The app's theme setting (System, Light, Dark).
  * @property defaultTargetBpm Default BPM value for manual tempo mode.

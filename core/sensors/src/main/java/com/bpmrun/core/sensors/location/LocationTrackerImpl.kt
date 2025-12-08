@@ -22,6 +22,23 @@ import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Implementation of [LocationTracker] using Google's FusedLocationProviderClient.
+ *
+ * Provides battery-efficient GPS tracking for running sessions with:
+ * - Real-time location updates via Kotlin Flow
+ * - Distance calculation with GPS drift filtering
+ * - Average and instantaneous pace calculation
+ * - Pause/resume support without losing data
+ *
+ * Filters out small GPS movements below minimum distance threshold
+ * to avoid drift affecting distance calculations.
+ *
+ * @property context Application context for accessing location services.
+ *
+ * @see LocationTracker
+ * @see LocationData
+ */
 @Singleton
 class LocationTrackerImpl @Inject constructor(
     @ApplicationContext private val context: Context
@@ -30,29 +47,55 @@ class LocationTrackerImpl @Inject constructor(
     private val fusedLocationClient: FusedLocationProviderClient =
         LocationServices.getFusedLocationProviderClient(context)
     
+    /** Active location callback, null when not tracking. */
     private var locationCallback: LocationCallback? = null
+    
+    /** Most recent location fix received from GPS. */
     private var lastKnownLocation: Location? = null
     
-    // Statistics tracking
-    private var totalDistance = 0.0 // meters
+
+    /** Total distance accumulated during this session in meters. */
+    private var totalDistance = 0.0
+    
+    /** Previous location used for distance calculation. */
     private var lastLocation: Location? = null
-    private var isTracking = false // Track if we're actively tracking
-    private var hasStarted = false // Track if we've ever started (to prevent reset on resume)
-    private var lastLocationUpdateTime = 0L // Track last GPS update for detecting when stopped
     
-    // Current pace tracking (for calorie calculation)
+    /** Flag indicating whether distance calculation is active (not paused). */
+    private var isTracking = false
+    
+    /** Flag indicating if session has started (to prevent reset on resume). */
+    private var hasStarted = false
+    
+    /** Timestamp of last GPS update for detecting stationary periods. */
+    private var lastLocationUpdateTime = 0L
+    
+    
+    /**
+     * Represents a single movement segment for pace calculation.
+     *
+     * @property distance Distance covered in meters.
+     * @property timestamp Unix timestamp when movement was recorded.
+     */
     private data class RecentMovement(val distance: Double, val timestamp: Long)
-    private val recentMovements = mutableListOf<RecentMovement>() // Track movements in last 30 seconds
     
-    // GPS drift filtering
+    /** Recent movements within [CURRENT_PACE_WINDOW_MS] for instantaneous pace. */
+    private val recentMovements = mutableListOf<RecentMovement>()
+    
     companion object {
-        private const val MIN_DISTANCE_THRESHOLD = 1.0 // Minimum 1 meter to register movement (filters GPS drift, captures slow walking)
-        private const val MAX_ACCURACY_THRESHOLD = 30.0 // Only accept locations with accuracy < 30m
-        private const val CURRENT_PACE_WINDOW_MS = 30000L // Use last 30 seconds for current pace
+        /** Minimum distance in meters to register as movement (filters GPS drift). */
+        private const val MIN_DISTANCE_THRESHOLD = 1.0
+        
+        /** Maximum acceptable accuracy in meters (rejects poor GPS fixes). */
+        private const val MAX_ACCURACY_THRESHOLD = 30.0
+        
+        /** Time window in milliseconds for instantaneous pace calculation. */
+        private const val CURRENT_PACE_WINDOW_MS = 30000L
     }
     
     /**
-     * Check if location permissions are granted
+     * Checks if location permissions are granted.
+     *
+     * @return `true` if either fine or coarse location permission is granted.
      */
     private fun hasLocationPermission(): Boolean {
         val fineLocation = ContextCompat.checkSelfPermission(
@@ -122,10 +165,16 @@ class LocationTrackerImpl @Inject constructor(
         Timber.d("Stopped location tracking (paused) - cleared lastLocation, isTracking=false")
     }
     
+    /**
+     * Completely resets location tracking state.
+     *
+     * Call this when ending a run session (not just pausing). Clears all
+     * accumulated distance and pace data. The Flow remains active for
+     * ViewModel lifetime.
+     *
+     * @see stopTracking for pause functionality that preserves data.
+     */
     fun reset() {
-        // Call this when completely stopping a run (not just pausing)
-        // Don't remove the callback - the Flow stays active for ViewModel lifetime
-        // Just reset all tracking state
         isTracking = false
         hasStarted = false
         totalDistance = 0.0
@@ -266,7 +315,10 @@ class LocationTrackerImpl @Inject constructor(
     
 
     /**
-     * Remove movements older than 30 seconds from tracking
+     * Removes movements older than [CURRENT_PACE_WINDOW_MS] from tracking.
+     *
+     * Called automatically during pace calculations to maintain accurate
+     * instantaneous pace measurements.
      */
     private fun cleanOldMovements() {
         val cutoffTime = System.currentTimeMillis() - CURRENT_PACE_WINDOW_MS
@@ -274,15 +326,22 @@ class LocationTrackerImpl @Inject constructor(
     }
     
     /**
-     * Get total distance tracked in meters
+     * Returns the total distance tracked in meters.
+     *
+     * @return Accumulated distance since session start (or last [reset]).
      */
     fun getTotalDistance(): Double = totalDistance
     
     /**
-     * Get average pace in minutes per kilometer for entire run
-     * Includes break time - if you walk 200m in 5 min then stop for 5 min,
-     * pace will be 10 min per 200m = 50 min/km average
-     * Returns 0.0 if not enough data
+     * Calculates average pace in minutes per kilometer for the entire run.
+     *
+     * Includes all elapsed time (including breaks). For example, walking 200m
+     * in 5 minutes then stopping for 5 minutes yields 50 min/km average pace.
+     *
+     * @param durationMillis Total elapsed time since session start in milliseconds.
+     * @return Average pace in min/km, or 0.0 if insufficient data (< 10m or < 1s).
+     *
+     * @see getCurrentInstantaneousPace for real-time movement pace.
      */
     fun getCurrentPace(durationMillis: Long): Double {
         // Need minimum distance and time to calculate meaningful pace
@@ -298,10 +357,18 @@ class LocationTrackerImpl @Inject constructor(
     }
     
     /**
-     * Get current instantaneous pace based on recent movement (last 30 seconds)
-     * This reflects actual movement intensity, not diluted by breaks
-     * Used for accurate calorie calculations
-     * Returns 0.0 if no recent movement
+     * Calculates instantaneous pace based on recent movement.
+     *
+     * Uses a sliding window of the last [CURRENT_PACE_WINDOW_MS] (30 seconds)
+     * to calculate current movement intensity. Unlike [getCurrentPace], this
+     * reflects actual running speed without being diluted by breaks.
+     *
+     * Used for accurate real-time calorie calculations.
+     *
+     * @return Current pace in min/km, or 0.0 if no recent movement
+     *         (< 3 seconds or < 3 meters of data).
+     *
+     * @see getCurrentPace for average pace over entire run.
      */
     fun getCurrentInstantaneousPace(): Double {
         cleanOldMovements() // Remove stale data
@@ -332,7 +399,9 @@ class LocationTrackerImpl @Inject constructor(
     }
     
     /**
-     * Get last known location
+     * Returns the most recent location fix.
+     *
+     * @return Last known [Location] from GPS, or null if no location has been received.
      */
     fun getLastKnownLocation(): Location? = lastKnownLocation
 }
