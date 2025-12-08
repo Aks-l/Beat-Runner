@@ -22,6 +22,10 @@ android {
     kotlinOptions {
         jvmTarget = properties["javaVersion"].toString()
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
