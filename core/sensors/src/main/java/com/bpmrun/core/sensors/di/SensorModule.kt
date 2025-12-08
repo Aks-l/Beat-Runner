@@ -41,6 +41,15 @@ object SensorModule {
         return CadenceDetectorImpl(context)
     }
     
+    /**
+     * Provides the [LocationTracker] implementation for GPS location tracking.
+     *
+     * Uses [LocationTrackerImpl]
+     * for battery-efficient location updates with GPS drift filtering.
+     *
+     * @param context Application context for location services access.
+     * @return The location tracker instance.
+     */
     @Provides
     @Singleton
     fun provideLocationTracker(

@@ -1,10 +1,10 @@
-# BPM Run 🏃‍♂️🎵
+# BeatRunner 🏃‍♂️🎵
 
 An Android app that synchronizes music tempo with your running cadence for an optimal running experience.
 
 ## Overview
 
-BPM Run uses your device's sensors to detect your running cadence (steps per minute) and automatically adjusts the music playback speed to match your pace. This creates a synchronized rhythm that can improve your running form and make your workouts more enjoyable.
+BeatRunner uses your device's sensors to detect your running cadence (steps per minute) and automatically adjusts the music playback speed to match your pace. This creates a synchronized rhythm that can improve your running form and make your workouts more enjoyable.
 
 ### Key Features
 

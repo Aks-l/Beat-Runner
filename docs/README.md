@@ -1,6 +1,6 @@
-# BPM Run - Documentation Guide
+# BeatRunner - Documentation Guide
 
-This folder contains design and implementation documentation for the BPM Run Android application.
+This folder contains design and implementation documentation for the BeatRunner Android application.
 
 **Tech Stack**: Kotlin 2.0.21 | Compose BOM 2024.11.00 | Hilt 2.53.1 | Room 2.6.1 | Media3 1.5.0 | Gradle 8.9 | AGP 8.7.3 | API 35 | Java 17
 

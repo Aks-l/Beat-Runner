@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BPM Run"
+rootProject.name = "BeatRunner"
 
 include(":app")
 include(":core:common")

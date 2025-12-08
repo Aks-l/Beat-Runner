@@ -1,7 +1,7 @@
 package com.bpmrun.core.common.exception
 
 /**
- * Base sealed class for all BPM Run application exceptions.
+ * Base sealed class for all BeatRunner application exceptions.
  *
  * All domain-specific exceptions should extend this class to enable
  * exhaustive `when` handling and consistent error messaging.

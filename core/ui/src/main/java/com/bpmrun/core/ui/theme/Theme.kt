@@ -118,7 +118,7 @@ private val LightAppColors = AppColors(
 private val DarkAppColors = AppColors()
 
 /**
- * BPM Run app theme.
+ * BeatRunner app theme.
  *
  * Provides both MaterialTheme colors and custom [AppColors] via [LocalAppColors].
  *

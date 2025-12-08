@@ -10,7 +10,7 @@ import timber.log.Timber
 import javax.inject.Inject
 
 /**
- * Application class for BPM Run.
+ * Application class for BeatRunner.
  *
  * Annotated with [@HiltAndroidApp] to enable Hilt dependency injection.
  * Initializes Timber logging in debug builds and sets up lifecycle observers
@@ -32,7 +32,7 @@ class BpmRunApplication : Application() {
             Timber.plant(Timber.DebugTree())
         }
         
-        Timber.d("BPM Run Application started")
+        Timber.d("BeatRunner Application started")
         
         // Register lifecycle observer for proper cleanup
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {

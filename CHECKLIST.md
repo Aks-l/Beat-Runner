@@ -1,4 +1,4 @@
-# BPM Run - Implementation Checklist
+# BeatRunner - Implementation Checklist
 
 **Project Status**: Core Features In Progress (~60% overall) | Running in Android Studio ✅
 

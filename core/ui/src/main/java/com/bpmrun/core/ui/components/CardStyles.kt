@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.bpmrun.core.ui.theme.LocalAppColors
 
 /**
- * Base themed card styles for the BPM Run app.
+ * Base themed card styles for the BeatRunner app.
  * 
  * These are primitive building blocks that should be used by higher-level
  * components like CadenceDisplay, StatCard, PlaylistCard, etc.
